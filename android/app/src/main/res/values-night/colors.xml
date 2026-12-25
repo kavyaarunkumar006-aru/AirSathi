@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#0F1A1C</color>
+    <!-- same name as in values/colors.xml, so the dark start-up screen has no light flash -->
+    <color name="splash_bg">#0F1716</color>
 </resources>

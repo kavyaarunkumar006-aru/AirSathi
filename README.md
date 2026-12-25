@@ -154,6 +154,7 @@ Phone and laptop must be on the same Wi-Fi. (The Android emulator uses `http://1
 Station data: KSPCB via OpenAQ (CC BY 4.0). Model data: Copernicus CAMS via Open-Meteo (free for non-commercial use, attribution).
 Map: OpenStreetMap contributors. Health sources: see `docs/health_advisory_reference.md`. Kannada and Hindi texts are draft
 translations; have a native speaker check them. Not medical advice.
+App fonts: Anek Latin, Anek Kannada and Anek Devanagari (headings and AQI numbers), SIL Open Font License 1.1; see `android/FONTS_OFL_LICENSE.txt`.
 
 ## Troubleshooting
 | Problem | Fix |

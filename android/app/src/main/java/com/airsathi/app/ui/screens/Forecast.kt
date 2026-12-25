@@ -34,7 +34,7 @@ fun ForecastScreen(st: UiState, back: () -> Unit) {
     val d = st.detail
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) }
+            IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
             Text("${stringResource(R.string.forecast_title)} · ${d?.station?.name ?: ""}", style = MaterialTheme.typography.titleLarge)
         }
         SectionCard {

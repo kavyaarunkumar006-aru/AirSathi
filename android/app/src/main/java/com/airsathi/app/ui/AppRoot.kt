@@ -50,7 +50,7 @@ private val TABS = listOf(
 fun AppRoot(vm: MainViewModel) {
     val st by vm.state.collectAsState()
     val dark = when (st.settings.theme) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
-    AirSathiTheme(dark = dark, elder = st.settings.elder) {
+    AirSathiTheme(dark = dark, elder = st.settings.elder, lang = st.settings.lang) {
         if (!st.ready) return@AirSathiTheme
         if (!st.settings.onboarded) {
             OnboardingScreen(vm, st)

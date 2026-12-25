@@ -156,4 +156,13 @@
     <string name="model_tag">ಅಂದಾಜು</string>
     <string name="chart_now">ಈಗ</string>
     <string name="chart_caption">ರೇಖೆ: ಮುನ್ಸೂಚನೆ AQI. ಛಾಯೆ: ಸಂಭವನೀಯ ವ್ಯಾಪ್ತಿ. ಚುಕ್ಕೆ ರೇಖೆಗಳು: CPCB ವರ್ಗ ಮಿತಿಗಳು.</string>
+    <string name="use_my_location">ನನ್ನ ಸ್ಥಳ ಬಳಸಿ</string>
+    <string name="location_near">ಹತ್ತಿರದ ನಿಲ್ದಾಣ: %1$s, ನಿಮ್ಮಿಂದ %2$s ಕಿ.ಮೀ.</string>
+    <string name="location_far">ಹತ್ತಿರದ ನಿಲ್ದಾಣ: %1$s, ನಿಮ್ಮಿಂದ %2$s ಕಿ.ಮೀ. ಇದು ಸ್ವಲ್ಪ ದೂರ, ಹಾಗಾಗಿ ನೀವಿರುವಲ್ಲಿನ ಗಾಳಿ ಬೇರೆಯಾಗಿರಬಹುದು.</string>
+    <string name="location_none_near">ನಿಮ್ಮ ಹತ್ತಿರ AirSathi ನಿಲ್ದಾಣ ಇಲ್ಲ. ಹತ್ತಿರದ್ದು %1$s, %2$s ಕಿ.ಮೀ. ದೂರದಲ್ಲಿದೆ, ಹಾಗಾಗಿ ಅದರ ಓದುವಿಕೆ ನಿಮ್ಮ ಪ್ರದೇಶಕ್ಕೆ ಹೊಂದದಿರಬಹುದು.</string>
+    <string name="location_denied">ಸ್ಥಳಕ್ಕೆ ಅನುಮತಿ ಇಲ್ಲ. ನೀವು ಪಟ್ಟಿಯಿಂದ ನಿಲ್ದಾಣ ಆರಿಸಬಹುದು.</string>
+    <string name="location_off">ನಿಮ್ಮ ಸ್ಥಳ ಸಿಗಲಿಲ್ಲ. ಫೋನ್‌ನಲ್ಲಿ ಸ್ಥಳ ಆನ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="back">ಹಿಂದೆ</string>
+    <string name="badge_locked">ಲಾಕ್ ಆಗಿದೆ</string>
+    <string name="chart_description">ಮುನ್ಸೂಚನೆ ಚಾರ್ಟ್: ಈಗ AQI %1$d, %3$s ಕ್ಕೆ %2$d.</string>
 </resources>

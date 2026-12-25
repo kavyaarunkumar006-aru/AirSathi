@@ -169,4 +169,13 @@
     <string name="model_tag">estimate</string>
     <string name="chart_now">Now</string>
     <string name="chart_caption">Line: forecast AQI. Shaded: likely range. Dashed lines: CPCB category limits.</string>
+    <string name="use_my_location">Use my location</string>
+    <string name="location_near">Nearest station: %1$s, %2$s km from you.</string>
+    <string name="location_far">Nearest station: %1$s, %2$s km from you. That is quite far, so the air where you are may differ.</string>
+    <string name="location_none_near">No AirSathi station is near you. The nearest is %1$s, %2$s km away, so its readings may not match your area.</string>
+    <string name="location_denied">Location not allowed. You can still choose a station from the list.</string>
+    <string name="location_off">Could not get your location. Turn on location on your phone and try again.</string>
+    <string name="back">Back</string>
+    <string name="badge_locked">Locked</string>
+    <string name="chart_description">Forecast chart: AQI %1$d now, %2$d at %3$s.</string>
 </resources>

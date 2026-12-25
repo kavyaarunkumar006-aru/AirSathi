@@ -1,5 +1,7 @@
 package com.airsathi.app.ui.screens
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AssistChip
@@ -51,7 +54,9 @@ import com.airsathi.app.ui.MainViewModel
 import com.airsathi.app.ui.UiState
 import com.airsathi.app.ui.components.ForecastChart
 import com.airsathi.app.ui.components.ForecastStrip
+import com.airsathi.app.ui.components.LocationResult
 import com.airsathi.app.ui.components.appLocale
+import com.airsathi.app.ui.components.rememberLocationFinder
 import com.airsathi.app.ui.components.clockLabel
 import com.airsathi.app.ui.components.Pill
 import com.airsathi.app.ui.components.Sathi
@@ -67,6 +72,11 @@ import com.airsathi.app.util.Speaker
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.temporal.ChronoUnit
+import kotlin.math.roundToInt
+
+/** Nearest station farther than this: say readings may differ. Farther than NONE_KM: no station is really near. */
+private const val FAR_KM = 25.0
+private const val NONE_KM = 80.0
 
 @Composable
 fun HomeScreen(vm: MainViewModel, st: UiState, openForecast: () -> Unit, openLogin: () -> Unit) {
@@ -96,11 +106,37 @@ fun HomeScreen(vm: MainViewModel, st: UiState, openForecast: () -> Unit, openLog
             }
         }
 
-        // who + station
+        // who + station, with "Use my location"
+        var locMsg by rememberSaveable { mutableStateOf<String?>(null) }
+        val msgDenied = stringResource(R.string.location_denied)
+        val msgOff = stringResource(R.string.location_off)
+        val fmtNear = stringResource(R.string.location_near)
+        val fmtFar = stringResource(R.string.location_far)
+        val fmtNone = stringResource(R.string.location_none_near)
+        val findMe = rememberLocationFinder(st.stations) { r ->
+            locMsg = when (r) {
+                is LocationResult.Found -> {
+                    vm.setStation(r.station.id)
+                    val km = if (r.km < 10) String.format(java.util.Locale.ROOT, "%.1f", r.km) else r.km.roundToInt().toString()
+                    val name = "${r.station.name}, ${r.station.city}"
+                    when {
+                        r.km <= FAR_KM -> String.format(fmtNear, name, km)
+                        r.km <= NONE_KM -> String.format(fmtFar, name, km)
+                        else -> String.format(fmtNone, name, km)
+                    }
+                }
+                LocationResult.Denied -> msgDenied
+                LocationResult.Unavailable -> msgOff
+            }
+        }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            StationPicker(st.stations, d?.station?.id ?: st.settings.station) { vm.setStation(it) }
+            StationPicker(st.stations, d?.station?.id ?: st.settings.station) { vm.setStation(it); locMsg = null }
             Spacer(Modifier.weight(1f))
+            IconButton(onClick = findMe) { Icon(Icons.Filled.MyLocation, contentDescription = stringResource(R.string.use_my_location)) }
             IconButton(onClick = { vm.refreshAll() }) { Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.retry)) }
+        }
+        locMsg?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp))
         }
         val members = st.me?.members.orEmpty()
         if (members.size > 1) {
@@ -113,8 +149,13 @@ fun HomeScreen(vm: MainViewModel, st: UiState, openForecast: () -> Unit, openLog
 
         if (d == null) {
             SectionCard {
-                Text(if (st.loading) stringResource(R.string.loading) else stringResource(R.string.error_network))
-                if (!st.loading) Button(onClick = { vm.refreshAll() }) { Text(stringResource(R.string.retry)) }
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Sathi(null, Color(0xFFB0BEC5), size = 110.dp, description = "Sathi")
+                    Text(if (st.loading) stringResource(R.string.loading) else stringResource(R.string.error_network), textAlign = TextAlign.Center)
+                    if (!st.loading) Button(onClick = { vm.refreshAll() }, modifier = Modifier.padding(top = 12.dp).height(48.dp)) {
+                        Text(stringResource(R.string.retry))
+                    }
+                }
             }
             return@Column
         }
@@ -123,13 +164,18 @@ fun HomeScreen(vm: MainViewModel, st: UiState, openForecast: () -> Unit, openLog
         val locale = appLocale()
         val demo = st.settings.demo
         Column(
-            Modifier.fillMaxWidth().padding(16.dp).background(color.copy(alpha = 0.22f), RoundedCornerShape(28.dp)).padding(20.dp),
+            Modifier.fillMaxWidth().padding(16.dp).background(color.copy(alpha = 0.22f), MaterialTheme.shapes.large).padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(stringResource(R.string.aqi_24h), style = MaterialTheme.typography.titleMedium)
-            Sathi(cat?.index, if (cat == null) Color(0xFFB0BEC5) else color, size = 150.dp, description = categoryName(cat?.key))
+            val catDesc = categoryName(cat?.key)
+            Crossfade(targetState = cat?.index, animationSpec = tween(180), label = "sathi") { idx ->
+                Sathi(idx, if (idx == null) Color(0xFFB0BEC5) else color, size = 150.dp, description = catDesc)
+            }
             if (now?.aqi != null) {
-                Text("${now.aqi.toInt()}", style = MaterialTheme.typography.displayLarge)
+                Crossfade(targetState = now.aqi.toInt(), animationSpec = tween(180), label = "aqi") { v ->
+                    Text("$v", style = MaterialTheme.typography.displayLarge)
+                }
                 Pill(categoryName(cat?.key), color, onAqiColor(cat?.index))
                 now.dominant?.let {
                     Spacer(Modifier.height(6.dp))
@@ -175,12 +221,13 @@ fun HomeScreen(vm: MainViewModel, st: UiState, openForecast: () -> Unit, openLog
                         Text("• ${a.text}", style = MaterialTheme.typography.bodyLarge)
                         if (more && !a.source.isNullOrBlank()) Text(a.source ?: "", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 14.dp, bottom = 4.dp))
                     }
+                    // see-a-doctor advice is never hidden behind "More advice"
+                    adv.doctor?.text?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 6.dp)) }
                     if (more) {
-                        adv.doctor?.text?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 6.dp)) }
                         adv.tip?.text?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp)) }
                     }
                 }
-                val hasMore = actions.size > 3 || adv.doctor?.text != null || adv.tip?.text != null || actions.any { !it.source.isNullOrBlank() }
+                val hasMore = actions.size > 3 || adv.tip?.text != null || actions.any { !it.source.isNullOrBlank() }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (hasMore) TextButton(onClick = { more = !more }) { Text(stringResource(if (more) R.string.less_advice else R.string.more_advice)) }
                     FilledTonalButton(onClick = {

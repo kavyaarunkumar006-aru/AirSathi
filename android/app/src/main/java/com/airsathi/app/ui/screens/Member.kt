@@ -67,7 +67,7 @@ fun MemberScreen(vm: MainViewModel, st: UiState, memberId: Int?, back: () -> Uni
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) }
+            IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
             Text(stringResource(if (m == null) R.string.add_member else R.string.edit_member), style = MaterialTheme.typography.titleLarge)
         }
         OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())

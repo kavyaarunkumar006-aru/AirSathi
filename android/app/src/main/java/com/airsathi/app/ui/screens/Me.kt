@@ -89,6 +89,7 @@ fun MeScreen(vm: MainViewModel, st: UiState, openLogin: () -> Unit, openMember: 
                             Icon(Icons.Filled.EmojiEvents, contentDescription = null,
                                 tint = if (bd.earned == true) Color(0xFFF2B705) else Color(0xFFBDBDBD))
                             Text(bd.title ?: "", style = MaterialTheme.typography.labelMedium)
+                            if (bd.earned != true) Text(stringResource(R.string.badge_locked), style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }

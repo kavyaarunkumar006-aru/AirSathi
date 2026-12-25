@@ -1,6 +1,8 @@
 package com.airsathi.app.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,19 +40,24 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.airsathi.app.R
 import com.airsathi.app.data.Forecast
 import com.airsathi.app.data.Station
+import com.airsathi.app.ui.theme.InputBorder
 import com.airsathi.app.ui.theme.aqiColor
+import com.airsathi.app.ui.theme.aqiNeedsOutline
 import com.airsathi.app.ui.theme.onAqiColor
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -116,12 +123,13 @@ val CONDITIONS = listOf("lung", "heart", "pregnant", "outdoor_worker", "athlete"
 @Composable
 fun SectionCard(title: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Card(
-        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(20.dp),
+        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(20.dp)) {
             if (title != null) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(8.dp))
@@ -133,14 +141,16 @@ fun SectionCard(title: String? = null, modifier: Modifier = Modifier, content: @
 
 @Composable
 fun Pill(text: String, bg: Color, fg: Color, modifier: Modifier = Modifier) {
-    Box(modifier.background(bg, RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 4.dp)) {
+    val outline = if (bg.luminance() > 0.45f) Modifier.border(1.dp, InputBorder, RoundedCornerShape(50)) else Modifier
+    Box(modifier.background(bg, RoundedCornerShape(50)).then(outline).padding(horizontal = 14.dp, vertical = 6.dp)) {
         Text(text, color = fg, style = MaterialTheme.typography.labelLarge)
     }
 }
 
 @Composable
 fun AqiDot(hex: String?, modifier: Modifier = Modifier) {
-    Box(modifier.size(14.dp).background(aqiColor(hex), CircleShape))
+    val outline = if (aqiNeedsOutline(hex)) Modifier.border(1.dp, InputBorder, CircleShape) else Modifier
+    Box(modifier.size(14.dp).background(aqiColor(hex), CircleShape).then(outline))
 }
 
 // ---------- station picker ----------
@@ -171,7 +181,8 @@ fun ForecastStrip(items: List<Forecast>, onClick: () -> Unit = {}) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)) {
         items(items) { f ->
             val c = aqiColor(f.category?.color)
-            Card(onClick = onClick, shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = c)) {
+            Card(onClick = onClick, shape = MaterialTheme.shapes.medium, colors = CardDefaults.cardColors(containerColor = c),
+                border = if (aqiNeedsOutline(f.category?.color)) BorderStroke(1.dp, InputBorder) else null) {
                 Column(Modifier.width(104.dp).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     val fg = onAqiColor(f.category?.index)
                     Text(clockLabel(f.target, appLocale()), color = fg, style = MaterialTheme.typography.labelLarge)
@@ -215,8 +226,11 @@ fun ForecastChart(nowAqi: Double?, items: List<Forecast>, modifier: Modifier = M
     val grid = ink.copy(alpha = 0.35f)
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.merge(TextStyle(color = ink))
+    val described = items.lastOrNull { it.aqi != null }
+    val description = if (nowAqi != null && described != null)
+        stringResource(R.string.chart_description, nowAqi.toInt(), described.aqi ?: 0, clockLabel(described.target, locale)) else ""
     Column(modifier.fillMaxWidth()) {
-        Canvas(Modifier.fillMaxWidth().height(200.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(200.dp).semantics { contentDescription = description }) {
             if (pts.size < 2) return@Canvas
             val left = 34.dp.toPx()
             val bottom = 22.dp.toPx()

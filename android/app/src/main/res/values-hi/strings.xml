@@ -156,4 +156,13 @@
     <string name="model_tag">अनुमान</string>
     <string name="chart_now">अभी</string>
     <string name="chart_caption">रेखा: पूर्वानुमान AQI। छाया: संभावित सीमा। टूटी रेखाएं: CPCB श्रेणी सीमाएं।</string>
+    <string name="use_my_location">मेरी लोकेशन इस्तेमाल करें</string>
+    <string name="location_near">सबसे पास का स्टेशन: %1$s, आपसे %2$s किमी।</string>
+    <string name="location_far">सबसे पास का स्टेशन: %1$s, आपसे %2$s किमी। यह काफ़ी दूर है, इसलिए आपके यहां की हवा अलग हो सकती है।</string>
+    <string name="location_none_near">आपके पास कोई AirSathi स्टेशन नहीं है। सबसे पास वाला %1$s है, %2$s किमी दूर, इसलिए उसकी रीडिंग आपके इलाके से मेल न खाए।</string>
+    <string name="location_denied">लोकेशन की अनुमति नहीं मिली। आप सूची से स्टेशन चुन सकते हैं।</string>
+    <string name="location_off">आपकी लोकेशन नहीं मिल सकी। फ़ोन में लोकेशन चालू करें और फिर कोशिश करें।</string>
+    <string name="back">वापस</string>
+    <string name="badge_locked">लॉक है</string>
+    <string name="chart_description">पूर्वानुमान चार्ट: अभी AQI %1$d, %3$s पर %2$d।</string>
 </resources>

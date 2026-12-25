@@ -102,13 +102,16 @@ def stations(mode: str = "live", period: str = "spring", at: Optional[str] = Non
     """All 8 stations with their current AQI (for the map and the station picker)."""
     if mode != "demo":                                  # live: one database query for all stations
         rows = {r["station"]: r for r in db.query("SELECT * FROM station_now")}
+        oldest = min((r["ts"] for r in rows.values() if r["ts"]), default=None)
+        cams = views.cams_lookup([s["id"] for s in STATIONS], oldest) if oldest else {}
+        now_ist = views.now_ist()
         out = []
         for s in STATIONS:
             r = rows.get(s["id"])
             now = ({"ts": r["ts"], "aqi": r["aqi"], "category": category(r["aqi"]), "dominant": r["dominant"], "tier": r["tier"],
                     "label": r["label"], "age_h": r["data_age_h"]} if r else
                    {"ts": None, "aqi": None, "category": None, "dominant": None, "tier": "none", "label": views.TIER_LABELS["none"], "age_h": None})
-            out.append({**s, "now": now})
+            out.append({**s, "now": views.catch_up(s["id"], now, now_ist, cams, r["updated_at"] if r else None)})
         return out
     return [{**s, "now": _view(s["id"], mode, period, at)["now"]} for s in STATIONS]
 

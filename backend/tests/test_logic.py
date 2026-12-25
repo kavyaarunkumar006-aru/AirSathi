@@ -88,6 +88,17 @@ for age, expect in [(1, "live"), (10, "recent"), (40, "estimate"), (None, "estim
 check(views.live_station("hebbal")["forecast"][0]["method"] == "cams", "estimate tier uses CAMS")
 check(views.live_station("hebbal")["plan_input"]["future"], "planner gets CAMS hourly forecast")
 
+# Late job: GitHub started the hourly job hours late. The API should show this hour's value, labelled as a forecast.
+fresh = views.live_station("hebbal")["now"]
+check(not fresh.get("forecast_now"), "job just ran -> 'now' unchanged")
+late = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=5)).isoformat(timespec="seconds")
+db.execute("UPDATE station_now SET ts = ?, updated_at = ? WHERE station = ?", ((H0 - dt.timedelta(hours=5)).isoformat(), late, "hebbal"))
+lv = views.live_station("hebbal")
+cams_now = db.one("SELECT aqi FROM hourly WHERE station = ? AND source = 'cams_corr' AND ts = ?", ("hebbal", H0.isoformat()))["aqi"]
+check(lv["now"].get("forecast_now") and lv["now"]["ts"] == H0.isoformat() and lv["now"]["aqi"] == round(cams_now),
+      "job 5 h late, estimate tier -> this hour's CAMS AQI, labelled as a forecast")
+check(all(f["target"] > H0.isoformat() for f in lv["forecast"]), "job late -> past forecast hours dropped")
+
 
 def no_cams(*a, **k):
     raise RuntimeError("offline")

@@ -113,6 +113,47 @@ def demo_station(st, period="spring", at=None):
 
 
 # ---------------- Live mode ----------------
+STALE_H = 2        # the hourly job should run every hour; GitHub often starts it hours late
+
+
+def cams_lookup(stations, since):
+    """Corrected CAMS AQI per (station, hour) from `since` on: {(station, ts): aqi}."""
+    marks = ",".join("?" for _ in stations)
+    rows = db.query(f"SELECT station, ts, aqi FROM hourly WHERE source = 'cams_corr' AND ts >= ? AND station IN ({marks})",
+                    (since, *stations))
+    return {(r["station"], r["ts"]): r["aqi"] for r in rows if r["aqi"] is not None}
+
+
+def catch_up(st, now_view, now, cams, updated_at):
+    """If the hourly job last ran STALE_H+ hours ago (GitHub started it late), compute this hour's AQI the way the job would:
+    estimate tier: the corrected CAMS AQI for this hour; live/recent tier: last station AQI + CAMS change since then.
+    `updated_at` is when the job last wrote this station (UTC). Returns a new 'now', or the old one when nothing better exists."""
+    ts, aqi, tier = now_view.get("ts"), now_view.get("aqi"), now_view.get("tier")
+    if not ts or aqi is None or not updated_at or tier not in ("estimate", "live", "recent"):
+        return now_view
+    ran = dt.datetime.fromisoformat(updated_at)
+    if ran.tzinfo is None:
+        ran = ran.replace(tzinfo=dt.timezone.utc)
+    late_h = (dt.datetime.now(dt.timezone.utc) - ran).total_seconds() / 3600
+    if late_h < STALE_H:
+        return now_view
+    hour_now = now.replace(minute=0, second=0, microsecond=0)
+    c_now = cams.get((st, hour_now.isoformat()))
+    if c_now is None:
+        return now_view
+    if tier == "estimate":
+        v = c_now
+    else:
+        c0 = cams.get((st, ts))
+        if c0 is None:
+            return now_view
+        v = max(0, min(500, aqi + (c_now - c0)))
+    v = round(v)
+    return {**now_view, "ts": hour_now.isoformat(), "aqi": v, "category": category(v), "dominant": None,
+            "label": f"Forecast for this hour (CAMS model). Last data update {round(late_h)} h ago", "forecast_now": True,
+            "based_on_ts": ts}
+
+
 def live_station(st):
     row = db.one("SELECT * FROM station_now WHERE station = ?", (st,))
     now = now_ist()
@@ -136,10 +177,14 @@ def live_station(st):
     age = None
     if row["ts"]:
         age = round((now - dt.datetime.fromisoformat(row["ts"])).total_seconds() / 3600, 1)
+    now_view = {"ts": row["ts"], "aqi": row["aqi"], "category": category(row["aqi"]), "dominant": row["dominant"],
+                "tier": row["tier"], "label": row["label"], "age_h": age, "updated_at": row["updated_at"]}
+    if row["ts"]:
+        now_view = catch_up(st, now_view, now, cams_lookup([st], row["ts"]), row["updated_at"])
+        if now_view.get("forecast_now"):
+            fc = [f for f in fc if f["target"] > now_view["ts"]]          # drop forecast hours that are already past
     return {
-        "station": BY_ID[st], "mode": "live",
-        "now": {"ts": row["ts"], "aqi": row["aqi"], "category": category(row["aqi"]), "dominant": row["dominant"],
-                "tier": row["tier"], "label": row["label"], "age_h": age, "updated_at": row["updated_at"]},
+        "station": BY_ID[st], "mode": "live", "now": now_view,
         "forecast": fc, "plan_input": {"future": future or None, "history": hist, "now": now},
     }
 

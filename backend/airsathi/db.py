@@ -6,6 +6,7 @@ All SQL in this project is written with '?' placeholders; for PostgreSQL they ar
 import os
 import re
 import sqlite3
+import threading
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -59,8 +60,33 @@ def _sql(q):
     return q.replace("?", "%s") if IS_PG else q
 
 
+_local = threading.local()      # one PostgreSQL connection per server thread, reused (opening one to Neon takes ~0.3 s)
+
+
+def _pg_conn():
+    c = getattr(_local, "pg", None)
+    if c is None or getattr(c, "closed", False):
+        c = _connect()
+        _local.pg = c
+    return c
+
+
 @contextmanager
 def conn():
+    if IS_PG:
+        c = _pg_conn()
+        try:
+            yield c
+            c.commit()
+        except Exception:
+            try:
+                c.rollback()
+            except Exception:
+                pass
+            if getattr(c, "closed", False) or getattr(c, "broken", False):
+                _local.pg = None                   # connection lost (e.g. Neon went to sleep): reconnect next time
+            raise
+        return
     c = _connect()
     try:
         yield c
@@ -79,11 +105,24 @@ def _rows(cur):
     return [dict(r) for r in cur.fetchall()]
 
 
+def _retry(fn):
+    """Run fn(); if a reused PostgreSQL connection has dropped, reconnect and try once more."""
+    try:
+        return fn()
+    except Exception as e:
+        if IS_PG and type(e).__name__ in ("OperationalError", "InterfaceError"):
+            _local.pg = None
+            return fn()
+        raise
+
+
 def query(q, params=()):
-    with conn() as c:
-        cur = c.cursor()
-        cur.execute(_sql(q), params)
-        return _rows(cur)
+    def run():
+        with conn() as c:
+            cur = c.cursor()
+            cur.execute(_sql(q), params)
+            return _rows(cur)
+    return _retry(run)
 
 
 def one(q, params=()):
@@ -97,18 +136,23 @@ ID_TABLES = {"users", "members", "diary", "devices", "alerts_sent", "job_runs"} 
 def execute(q, params=()):
     """Run an INSERT/UPDATE/DELETE. For INSERTs into a table with an 'id' column, returns the new row id."""
     m = re.match(r"\s*INSERT\s+INTO\s+(\w+)", q, re.IGNORECASE)
-    with conn() as c:
-        cur = c.cursor()
-        if IS_PG and m and m.group(1).lower() in ID_TABLES and "RETURNING" not in q.upper() and "ON CONFLICT" not in q.upper():
-            cur.execute(_sql(q) + " RETURNING id", params)
-            return cur.fetchone()[0]
-        cur.execute(_sql(q), params)
-        return getattr(cur, "lastrowid", None)
+
+    def run():
+        with conn() as c:
+            cur = c.cursor()
+            if IS_PG and m and m.group(1).lower() in ID_TABLES and "RETURNING" not in q.upper() and "ON CONFLICT" not in q.upper():
+                cur.execute(_sql(q) + " RETURNING id", params)
+                return cur.fetchone()[0]
+            cur.execute(_sql(q), params)
+            return getattr(cur, "lastrowid", None)
+    return _retry(run)
 
 
 def executemany(q, rows):
-    with conn() as c:
-        c.cursor().executemany(_sql(q), rows)
+    def run():
+        with conn() as c:
+            c.cursor().executemany(_sql(q), rows)
+    return _retry(run)
 
 
 def upsert(table, keys, row):

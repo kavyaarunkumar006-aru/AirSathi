@@ -107,7 +107,6 @@
     <string name="settings">सेटिंग्स</string>
     <string name="language">भाषा</string>
     <string name="elder_mode">बड़े अक्षर (बुज़ुर्ग मोड)</string>
-    <string name="dark_theme">डार्क थीम</string>
     <string name="demo_mode">डेमो मोड (पिछले असली पूर्वानुमान दोबारा चलाएं)</string>
     <string name="demo_period">डेमो अवधि</string>
     <string name="demo_back">−1 घं</string>
@@ -132,4 +131,12 @@
     <string name="delete_failed">आपका खाता नहीं मिटाया गया। कनेक्शन जांचें और फिर से कोशिश करें।</string>
     <string name="member_remove_failed">परिवार के सदस्य को नहीं हटाया गया। कनेक्शन जांचें और फिर से कोशिश करें।</string>
     <string name="diary_failed">सहेजा नहीं गया। कनेक्शन जांचें और फिर से कोशिश करें।</string>
+
+    <string name="theme">थीम</string>
+    <string name="theme_system">फ़ोन जैसा</string>
+    <string name="theme_light">लाइट</string>
+    <string name="theme_dark">डार्क</string>
+    <string name="remove_member">इस व्यक्ति को हटाएं</string>
+    <string name="remove_member_title">%1$s को हटाएं?</string>
+    <string name="remove_member_body">उनकी प्रोफ़ाइल, चेतावनी सेटिंग और लक्षण डायरी मिटा दी जाएगी। इसे वापस नहीं किया जा सकता।</string>
 </resources>

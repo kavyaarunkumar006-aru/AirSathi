@@ -36,6 +36,7 @@ import com.airsathi.app.ui.components.CONDITIONS
 import com.airsathi.app.ui.components.Sathi
 import com.airsathi.app.ui.components.StationPicker
 import com.airsathi.app.ui.components.conditionLabel
+import com.airsathi.app.ui.components.rememberNotifyAsker
 import androidx.compose.ui.graphics.Color
 
 /** Log in, create account, or reset a forgotten password. */
@@ -53,7 +54,9 @@ fun AuthScreen(vm: MainViewModel, st: UiState, done: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val networkMsg = stringResource(R.string.error_network)
+    val askNotify = rememberNotifyAsker()          // new accounts have alerts on, so ask once they are signed in
     val finish: (String?) -> Unit = { e ->
+        if (e == null) askNotify()
         busy = false
         if (e == null) done() else error = if (e == "network") networkMsg else e
     }

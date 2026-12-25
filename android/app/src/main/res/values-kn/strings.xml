@@ -107,7 +107,6 @@
     <string name="settings">ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
     <string name="language">ಭಾಷೆ</string>
     <string name="elder_mode">ದೊಡ್ಡ ಅಕ್ಷರ (ಹಿರಿಯರ ಮೋಡ್)</string>
-    <string name="dark_theme">ಡಾರ್ಕ್ ಥೀಮ್</string>
     <string name="demo_mode">ಡೆಮೊ ಮೋಡ್ (ಹಿಂದಿನ ನಿಜವಾದ ಮುನ್ಸೂಚನೆಗಳ ಮರುಪ್ರಸಾರ)</string>
     <string name="demo_period">ಡೆಮೊ ಅವಧಿ</string>
     <string name="demo_back">−1 ಗಂ</string>
@@ -132,4 +131,12 @@
     <string name="delete_failed">ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಅಳಿಸಲಾಗಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="member_remove_failed">ಕುಟುಂಬ ಸದಸ್ಯರನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="diary_failed">ಉಳಿಸಲಾಗಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+
+    <string name="theme">ಥೀಮ್</string>
+    <string name="theme_system">ಫೋನ್‌ನಂತೆಯೇ</string>
+    <string name="theme_light">ಬೆಳಕು</string>
+    <string name="theme_dark">ಗಾಢ</string>
+    <string name="remove_member">ಈ ವ್ಯಕ್ತಿಯನ್ನು ತೆಗೆದುಹಾಕಿ</string>
+    <string name="remove_member_title">%1$s ಅವರನ್ನು ತೆಗೆದುಹಾಕಬೇಕೇ?</string>
+    <string name="remove_member_body">ಅವರ ವಿವರ, ಎಚ್ಚರಿಕೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಮತ್ತು ಲಕ್ಷಣಗಳ ದಿನಚರಿ ಅಳಿಸಲಾಗುತ್ತದೆ. ಇದನ್ನು ಹಿಂದಿರುಗಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.</string>
 </resources>

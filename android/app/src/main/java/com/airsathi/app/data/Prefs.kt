@@ -19,7 +19,7 @@ data class Settings(
     val server: String = BuildConfig.DEFAULT_SERVER,
     val lang: String = "en",
     val elder: Boolean = false,
-    val dark: Boolean = false,
+    val theme: String = "system",     // system | light | dark: follows the phone unless the person picks one
     val devTools: Boolean = false,      // developer options (demo mode, server address): off for everyone by default
     val demo: Boolean = false,          // live data by default; demo only when developer options are on
     val demoPeriod: String = "spring",
@@ -36,7 +36,8 @@ object Prefs {
     private val SERVER = stringPreferencesKey("server")
     private val LANG = stringPreferencesKey("lang")
     private val ELDER = booleanPreferencesKey("elder")
-    private val DARK = booleanPreferencesKey("dark")
+    private val DARK = booleanPreferencesKey("dark")          // version 1.1 and earlier: read once, then replaced by THEME
+    private val THEME = stringPreferencesKey("theme")
     private val DEMO = booleanPreferencesKey("demo")
     private val DEV_TOOLS = booleanPreferencesKey("dev_tools")
     private val DEMO_PERIOD = stringPreferencesKey("demo_period")
@@ -54,7 +55,7 @@ object Prefs {
         val dev = p[DEV_TOOLS] ?: false
         return Settings(
             onboarded = p[ONBOARDED] ?: false, token = p[TOKEN],
-            lang = p[LANG] ?: "en", elder = p[ELDER] ?: false, dark = p[DARK] ?: false, devTools = dev,
+            lang = p[LANG] ?: "en", elder = p[ELDER] ?: false, theme = p[THEME] ?: if (p[DARK] == true) "dark" else "system", devTools = dev,
             // older versions saved demo = true for everyone; without developer options it is always live now
             demo = dev && (p[DEMO] ?: false),
             server = if (dev) (p[SERVER] ?: BuildConfig.DEFAULT_SERVER) else BuildConfig.DEFAULT_SERVER,
@@ -67,7 +68,7 @@ object Prefs {
         ctx.dataStore.edit { p ->
             p[ONBOARDED] = s.onboarded
             if (s.token != null) p[TOKEN] = s.token else p.remove(TOKEN)
-            p[SERVER] = s.server; p[LANG] = s.lang; p[ELDER] = s.elder; p[DARK] = s.dark; p[DEMO] = s.demo; p[DEV_TOOLS] = s.devTools
+            p[SERVER] = s.server; p[LANG] = s.lang; p[ELDER] = s.elder; p[THEME] = s.theme; p.remove(DARK); p[DEMO] = s.demo; p[DEV_TOOLS] = s.devTools
             p[DEMO_PERIOD] = s.demoPeriod; p[DEMO_AT] = s.demoAt ?: ""; p[STATION] = s.station
             p[MEMBER] = s.memberId ?: 0; p[GUEST_AGE] = s.guestAge ?: -1; p[GUEST_CONDS] = s.guestConditions
         }

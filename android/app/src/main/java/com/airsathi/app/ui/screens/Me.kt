@@ -103,7 +103,12 @@ fun MeScreen(vm: MainViewModel, st: UiState, openLogin: () -> Unit, openMember: 
                 }
             }
             SettingSwitch(stringResource(R.string.elder_mode), st.settings.elder) { vm.setElder(it) }
-            SettingSwitch(stringResource(R.string.dark_theme), st.settings.dark) { vm.setDark(it) }
+            Text(stringResource(R.string.theme), style = MaterialTheme.typography.titleMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("system" to R.string.theme_system, "light" to R.string.theme_light, "dark" to R.string.theme_dark).forEach { (c, l) ->
+                    FilterChip(selected = st.settings.theme == c, onClick = { vm.setTheme(c) }, label = { Text(stringResource(l)) })
+                }
+            }
             if (st.settings.devTools) {
                 SettingSwitch(stringResource(R.string.dev_tools), true) { if (!it) vm.setDevTools(false) }
                 SettingSwitch(stringResource(R.string.demo_mode), st.settings.demo) { vm.setDemo(it) }

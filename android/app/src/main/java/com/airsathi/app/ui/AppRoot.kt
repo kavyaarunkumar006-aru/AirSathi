@@ -1,5 +1,6 @@
 package com.airsathi.app.ui
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
@@ -48,7 +49,8 @@ private val TABS = listOf(
 @Composable
 fun AppRoot(vm: MainViewModel) {
     val st by vm.state.collectAsState()
-    AirSathiTheme(dark = st.settings.dark, elder = st.settings.elder) {
+    val dark = when (st.settings.theme) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
+    AirSathiTheme(dark = dark, elder = st.settings.elder) {
         if (!st.ready) return@AirSathiTheme
         if (!st.settings.onboarded) {
             OnboardingScreen(vm, st)

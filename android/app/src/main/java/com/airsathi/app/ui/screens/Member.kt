@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -44,6 +45,7 @@ import com.airsathi.app.ui.UiState
 import com.airsathi.app.ui.components.CONDITIONS
 import com.airsathi.app.ui.components.StationPicker
 import com.airsathi.app.ui.components.conditionLabel
+import com.airsathi.app.ui.components.rememberNotifyAsker
 
 /** Add or edit one family member: age, health conditions, home station, alert level. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -60,6 +62,8 @@ fun MemberScreen(vm: MainViewModel, st: UiState, memberId: Int?, back: () -> Uni
     val maxThr = if (vulnerable) 101f else 201f
     var thr by remember { mutableFloatStateOf((m?.alert_threshold ?: maxThr.toInt()).toFloat()) }
     var error by remember { mutableStateOf<String?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val askNotify = rememberNotifyAsker()
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -82,19 +86,33 @@ fun MemberScreen(vm: MainViewModel, st: UiState, memberId: Int?, back: () -> Uni
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.alerts_on), Modifier.weight(1f))
-            Switch(alertsOn, { alertsOn = it })
+            Switch(alertsOn, { alertsOn = it; if (it) askNotify() })
         }
         val shown = thr.coerceAtMost(maxThr).toInt()
         Text(stringResource(R.string.alert_level, shown), style = MaterialTheme.typography.bodyLarge)
         Slider(value = thr.coerceAtMost(maxThr), onValueChange = { thr = it }, valueRange = 51f..maxThr)
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(enabled = name.isNotBlank(), onClick = {
+            if (alertsOn) askNotify()
             vm.saveMember(m?.id, MemberBody(name.trim(), age.toIntOrNull(), conds.toList(), station, shown, alertsOn)) { e ->
                 if (e == null) back() else error = e
             }
         }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(stringResource(R.string.save)) }
         if (m != null && m.is_self != true) {
-            TextButton(onClick = { vm.deleteMember(m.id); back() }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
+            TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.remove_member), color = MaterialTheme.colorScheme.error) }
+        }
+        if (confirmDelete && m != null) {
+            AlertDialog(
+                onDismissRequest = { confirmDelete = false },
+                title = { Text(stringResource(R.string.remove_member_title, m.name ?: "")) },
+                text = { Text(stringResource(R.string.remove_member_body)) },
+                confirmButton = {
+                    TextButton(onClick = { confirmDelete = false; vm.deleteMember(m.id); back() }) {
+                        Text(stringResource(R.string.remove_member), color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
+            )
         }
     }
 }

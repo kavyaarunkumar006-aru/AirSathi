@@ -183,7 +183,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (auth != null) viewModelScope.launch { runCatching { api.updateMe(auth!!, MeBody(lang = lang)) } }
     }
     fun setElder(v: Boolean) = updateSettings({ it.copy(elder = v) }, reload = false)
-    fun setDark(v: Boolean) = updateSettings({ it.copy(dark = v) }, reload = false)
+    fun setTheme(v: String) = updateSettings({ it.copy(theme = v) }, reload = false)
     fun setDemo(v: Boolean) = updateSettings({ it.copy(demo = v && it.devTools, demoAt = null) })
     /** Developer options: demo mode and the server address. Turning them off returns to live data and the default server. */
     fun setDevTools(v: Boolean) {

@@ -18,7 +18,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,8 +34,8 @@ import com.airsathi.app.ui.components.Sathi
 /** First launch: 1) language, 2) meet Sathi, 3) guest or account. */
 @Composable
 fun OnboardingScreen(vm: MainViewModel, st: UiState) {
-    var step by remember { mutableIntStateOf(0) }
-    var showAuth by remember { mutableIntStateOf(0) }       // 0 = no, 1 = show login/sign-up
+    var step by rememberSaveable { mutableIntStateOf(0) }      // saveable: changing language restarts the screen
+    var showAuth by rememberSaveable { mutableIntStateOf(0) }       // 0 = no, 1 = show login/sign-up
     if (showAuth == 1) {
         AuthScreen(vm, st, done = { showAuth = 0 })
         return

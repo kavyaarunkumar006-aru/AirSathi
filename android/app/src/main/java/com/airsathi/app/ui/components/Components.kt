@@ -37,7 +37,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -47,10 +52,22 @@ import com.airsathi.app.data.Forecast
 import com.airsathi.app.data.Station
 import com.airsathi.app.ui.theme.aqiColor
 import com.airsathi.app.ui.theme.onAqiColor
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 // ---------- small helpers ----------
+/** A clock time people read at a glance: "4 pm" for today, "Sat 3 am" for another day. */
+fun clockLabel(iso: String?, locale: Locale = Locale.getDefault()): String = try {
+    val t = LocalDateTime.parse(iso)
+    val pattern = if (t.toLocalDate() == LocalDate.now()) "h a" else "EEE h a"
+    t.format(DateTimeFormatter.ofPattern(pattern, locale))
+} catch (e: Exception) { iso ?: "" }
+
+@Composable
+fun appLocale(): Locale = LocalConfiguration.current.locales[0]
+
 fun niceTime(iso: String?): String = try {
     LocalDateTime.parse(iso).format(DateTimeFormatter.ofPattern("EEE h a"))
 } catch (e: Exception) { iso ?: "" }
@@ -157,20 +174,26 @@ fun ForecastStrip(items: List<Forecast>, onClick: () -> Unit = {}) {
             Card(onClick = onClick, shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = c)) {
                 Column(Modifier.width(104.dp).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     val fg = onAqiColor(f.category?.index)
-                    Text(stringResource(R.string.in_hours, f.h ?: 0), color = fg, style = MaterialTheme.typography.labelLarge)
+                    Text(clockLabel(f.target, appLocale()), color = fg, style = MaterialTheme.typography.labelLarge)
                     Text("${f.aqi ?: "–"}", color = fg, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                     Text(categoryName(f.category?.key), color = fg, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
                     if (f.lo != null && f.hi != null) {
                         Text(stringResource(R.string.likely_range, f.lo, f.hi), color = fg.copy(alpha = 0.8f),
                             style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                     }
+                    if (f.method == "cams") Text(stringResource(R.string.model_tag), color = fg.copy(alpha = 0.8f),
+                        style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
     }
 }
 
-/** Line chart: current AQI and the forecasts, with the likely range as a shaded band and a dot per point in its category colour. */
+/**
+ * Line chart of the AQI now and the forecasts, with the likely range as a shaded band and a dot per point in its
+ * category colour. Labelled: AQI values on the left (the CPCB category limits 50, 100, 200, 300 as dashed lines)
+ * and clock times along the bottom, so it can be read without the cards.
+ */
 @Composable
 fun ForecastChart(nowAqi: Double?, items: List<Forecast>, modifier: Modifier = Modifier) {
     val pts = buildList {
@@ -181,32 +204,62 @@ fun ForecastChart(nowAqi: Double?, items: List<Forecast>, modifier: Modifier = M
         if (nowAqi != null) add(null)
         items.forEach { if (it.aqi != null) add(it.category?.color) }
     }
+    val locale = appLocale()
+    val nowText = stringResource(R.string.chart_now)
+    val xLabels = buildList {
+        if (nowAqi != null) add(0 to nowText)
+        items.forEach { if (it.aqi != null) add((it.h ?: 0) to clockLabel(it.target, locale)) }
+    }
     val line = MaterialTheme.colorScheme.primary
-    val grid = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)
-    Canvas(modifier.fillMaxWidth().height(180.dp)) {
-        if (pts.size < 2) return@Canvas
-        val maxY = (pts.maxOf { it.third.second } * 1.15f).coerceAtLeast(60f)
-        val maxX = pts.maxOf { it.first }.toFloat().coerceAtLeast(1f)
-        fun x(h: Int) = 12f + (size.width - 24f) * h / maxX
-        fun y(v: Float) = size.height - 8f - (size.height - 16f) * v / maxY
-        listOf(50f, 100f, 200f, 300f).filter { it < maxY }.forEach { g ->
-            drawLine(grid, Offset(0f, y(g)), Offset(size.width, y(g)), strokeWidth = 2f)
+    val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    val grid = ink.copy(alpha = 0.35f)
+    val measurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelSmall.merge(TextStyle(color = ink))
+    Column(modifier.fillMaxWidth()) {
+        Canvas(Modifier.fillMaxWidth().height(200.dp)) {
+            if (pts.size < 2) return@Canvas
+            val left = 34.dp.toPx()
+            val bottom = 22.dp.toPx()
+            val top = 8.dp.toPx()
+            val right = 12.dp.toPx()
+            val maxY = (pts.maxOf { it.third.second } * 1.15f).coerceAtLeast(60f)
+            val maxX = pts.maxOf { it.first }.toFloat().coerceAtLeast(1f)
+            fun x(h: Int) = left + (size.width - left - right) * h / maxX
+            fun y(v: Float) = size.height - bottom - (size.height - bottom - top) * v / maxY
+            val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
+            listOf(50f, 100f, 200f, 300f).filter { it < maxY }.forEach { g ->
+                drawLine(grid, Offset(left, y(g)), Offset(size.width - right, y(g)), strokeWidth = 2f, pathEffect = dash)
+                val m = measurer.measure(g.toInt().toString(), labelStyle)
+                drawText(m, topLeft = Offset(left - m.size.width - 6f, y(g) - m.size.height / 2f))
+            }
+            val band = Path().apply {
+                moveTo(x(pts[0].first), y(pts[0].third.second))
+                pts.drop(1).forEach { lineTo(x(it.first), y(it.third.second)) }
+                pts.reversed().forEach { lineTo(x(it.first), y(it.third.first)) }
+                close()
+            }
+            drawPath(band, line.copy(alpha = 0.15f))
+            val p = Path().apply {
+                moveTo(x(pts[0].first), y(pts[0].second))
+                pts.drop(1).forEach { lineTo(x(it.first), y(it.second)) }
+            }
+            drawPath(p, line, style = Stroke(width = 5f))
+            pts.forEachIndexed { i, t ->
+                drawCircle(aqiColor(colors.getOrNull(i)).takeIf { colors.getOrNull(i) != null } ?: line, radius = 10f, center = Offset(x(t.first), y(t.second)))
+            }
+            // time labels; one that would overlap the previous label is skipped (e.g. "in 1 h" right next to "Now")
+            var lastEnd = -1f
+            xLabels.forEach { (h, text) ->
+                val m = measurer.measure(text, labelStyle)
+                val cx = x(h).coerceIn(left + m.size.width / 2f, size.width - m.size.width / 2f)
+                val start = cx - m.size.width / 2f
+                if (start > lastEnd + 8f) {
+                    drawText(m, topLeft = Offset(start, size.height - bottom + 4f))
+                    lastEnd = start + m.size.width
+                }
+            }
         }
-        val band = Path().apply {
-            moveTo(x(pts[0].first), y(pts[0].third.second))
-            pts.drop(1).forEach { lineTo(x(it.first), y(it.third.second)) }
-            pts.reversed().forEach { lineTo(x(it.first), y(it.third.first)) }
-            close()
-        }
-        drawPath(band, line.copy(alpha = 0.15f))
-        val p = Path().apply {
-            moveTo(x(pts[0].first), y(pts[0].second))
-            pts.drop(1).forEach { lineTo(x(it.first), y(it.second)) }
-        }
-        drawPath(p, line, style = Stroke(width = 5f))
-        pts.forEachIndexed { i, t ->
-            drawCircle(aqiColor(colors.getOrNull(i)).takeIf { colors.getOrNull(i) != null } ?: line, radius = 10f, center = Offset(x(t.first), y(t.second)))
-        }
+        Text(stringResource(R.string.chart_caption), style = MaterialTheme.typography.bodySmall, color = ink)
     }
 }
 

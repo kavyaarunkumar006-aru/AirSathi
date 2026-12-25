@@ -152,4 +152,21 @@
     <string name="remove_member">Remove this person</string>
     <string name="remove_member_title">Remove %1$s?</string>
     <string name="remove_member_body">Their profile, alert settings and symptom diary will be deleted. This cannot be undone.</string>
+    <string name="aqi_24h">24-hour AQI</string>
+    <string name="aqi_24h_note">CPCB averages air over 24 hours (8 for ozone and CO), so this can lag behind the air right now.</string>
+    <string name="src_live">Live station reading, %1$s</string>
+    <string name="src_recent">Station reading from %1$s (%2$d h old)</string>
+    <string name="src_estimate">Model estimate (CAMS), not an official CPCB reading</string>
+    <string name="src_catchup">Model estimate for this hour. Data last updated %1$d h ago</string>
+    <string name="pm25_now">PM2.5 this hour: %1$d µg/m³</string>
+    <string name="pm25_at">PM2.5 at %1$s: %2$d µg/m³</string>
+    <string name="pm25_src_station">measured</string>
+    <string name="pm25_src_model">model estimate</string>
+    <string name="station_silent_since">No readings from this station since %1$s. Showing a model estimate instead.</string>
+    <string name="station_silent">No recent readings from this station. Showing a model estimate instead.</string>
+    <string name="more_advice">More advice</string>
+    <string name="less_advice">Show less</string>
+    <string name="model_tag">estimate</string>
+    <string name="chart_now">Now</string>
+    <string name="chart_caption">Line: forecast AQI. Shaded: likely range. Dashed lines: CPCB category limits.</string>
 </resources>

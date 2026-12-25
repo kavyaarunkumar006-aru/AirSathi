@@ -60,6 +60,7 @@ pip install -r requirements.txt
 python -m tests.test_logic
 python -m tests.test_routes
 python -m tests.test_audit_fixes
+python -m tests.test_home_screen
 uvicorn airsathi.main:app --reload --port 8000
 ```
 Check: both tests print `ALL ... PASSED`; then open http://127.0.0.1:8000 (website) and http://127.0.0.1:8000/docs (every API endpoint,

@@ -18,8 +18,8 @@ android {
         applicationId = "com.airsathi.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
         // Backend address. The GitHub build passes it with -PairsathiServer=...; otherwise this default is used.
         // You can also change it inside the app: Me -> Server address.
         val server = (project.findProperty("airsathiServer") as String?) ?: "https://airsathi-api.onrender.com/"

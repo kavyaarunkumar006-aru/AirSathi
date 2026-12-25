@@ -7,7 +7,14 @@ data class Category(val key: String? = null, val name: String? = null, val color
 data class Now(
     val ts: String? = null, val aqi: Double? = null, val category: Category? = null, val dominant: String? = null,
     val tier: String? = null, val label: String? = null, val age_h: Double? = null,
+    val updated_at: String? = null,             // when the hourly job last wrote this station (UTC)
+    val forecast_now: Boolean? = null,          // true: the job ran late, so this hour's value is a CAMS forecast
+    val pm25_hour: Pm25Hour? = null,            // PM2.5 for one hour (the AQI itself is a 24 h average)
+    val station_last_ts: String? = null,        // newest hour with a real station reading, of any age
 )
+
+/** source: "station" (measured) or "cams" (model estimate). */
+data class Pm25Hour(val value: Int? = null, val ts: String? = null, val source: String? = null)
 
 data class Forecast(
     val h: Int? = null, val target: String? = null, val aqi: Int? = null, val lo: Int? = null, val hi: Int? = null,

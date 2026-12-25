@@ -139,4 +139,21 @@
     <string name="remove_member">ಈ ವ್ಯಕ್ತಿಯನ್ನು ತೆಗೆದುಹಾಕಿ</string>
     <string name="remove_member_title">%1$s ಅವರನ್ನು ತೆಗೆದುಹಾಕಬೇಕೇ?</string>
     <string name="remove_member_body">ಅವರ ವಿವರ, ಎಚ್ಚರಿಕೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಮತ್ತು ಲಕ್ಷಣಗಳ ದಿನಚರಿ ಅಳಿಸಲಾಗುತ್ತದೆ. ಇದನ್ನು ಹಿಂದಿರುಗಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.</string>
+    <string name="aqi_24h">24 ಗಂಟೆಯ AQI</string>
+    <string name="aqi_24h_note">CPCB 24 ಗಂಟೆಗಳ ಸರಾಸರಿಯನ್ನು ಬಳಸುತ್ತದೆ (ಓಝೋನ್ ಮತ್ತು CO ಗೆ 8), ಹಾಗಾಗಿ ಇದು ಈಗಿನ ಗಾಳಿಗಿಂತ ಹಿಂದಿರಬಹುದು.</string>
+    <string name="src_live">ನೇರ ನಿಲ್ದಾಣ ಓದುವಿಕೆ, %1$s</string>
+    <string name="src_recent">%1$s ರ ನಿಲ್ದಾಣ ಓದುವಿಕೆ (%2$d ಗಂಟೆ ಹಳೆಯದು)</string>
+    <string name="src_estimate">ಮಾದರಿ ಅಂದಾಜು (CAMS), ಅಧಿಕೃತ CPCB ಓದುವಿಕೆ ಅಲ್ಲ</string>
+    <string name="src_catchup">ಈ ಗಂಟೆಗೆ ಮಾದರಿ ಅಂದಾಜು. ಮಾಹಿತಿ %1$d ಗಂಟೆ ಹಿಂದೆ ನವೀಕರಿಸಲಾಗಿದೆ</string>
+    <string name="pm25_now">ಈ ಗಂಟೆಯ PM2.5: %1$d µg/m³</string>
+    <string name="pm25_at">%1$s ರ PM2.5: %2$d µg/m³</string>
+    <string name="pm25_src_station">ಅಳತೆ ಮಾಡಿದ್ದು</string>
+    <string name="pm25_src_model">ಮಾದರಿ ಅಂದಾಜು</string>
+    <string name="station_silent_since">%1$s ರಿಂದ ಈ ನಿಲ್ದಾಣದಿಂದ ಯಾವುದೇ ಓದುವಿಕೆ ಇಲ್ಲ. ಬದಲಿಗೆ ಮಾದರಿ ಅಂದಾಜು ತೋರಿಸಲಾಗುತ್ತಿದೆ.</string>
+    <string name="station_silent">ಈ ನಿಲ್ದಾಣದಿಂದ ಇತ್ತೀಚಿನ ಓದುವಿಕೆ ಇಲ್ಲ. ಬದಲಿಗೆ ಮಾದರಿ ಅಂದಾಜು ತೋರಿಸಲಾಗುತ್ತಿದೆ.</string>
+    <string name="more_advice">ಇನ್ನಷ್ಟು ಸಲಹೆ</string>
+    <string name="less_advice">ಕಡಿಮೆ ತೋರಿಸಿ</string>
+    <string name="model_tag">ಅಂದಾಜು</string>
+    <string name="chart_now">ಈಗ</string>
+    <string name="chart_caption">ರೇಖೆ: ಮುನ್ಸೂಚನೆ AQI. ಛಾಯೆ: ಸಂಭವನೀಯ ವ್ಯಾಪ್ತಿ. ಚುಕ್ಕೆ ರೇಖೆಗಳು: CPCB ವರ್ಗ ಮಿತಿಗಳು.</string>
 </resources>

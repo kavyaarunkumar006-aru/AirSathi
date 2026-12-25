@@ -155,6 +155,24 @@ def catch_up(st, now_view, now, cams, updated_at):
             "based_on_ts": ts}
 
 
+def station_extras(st, now_view, hour_now):
+    """Two facts the app shows next to the AQI:
+    pm25_hour: PM2.5 (ug/m3) for one hour, from the station for live/recent readings, else the CAMS estimate for this hour.
+      The AQI is a 24 h (8 h for ozone/CO) average, so this shows what the air is like right now.
+    station_last_ts: the newest hour with a valid station AQI (any age), so the app can say "no station readings since ..."."""
+    last = db.one("SELECT MAX(ts) AS ts FROM hourly WHERE station = ? AND source = 'station' AND aqi IS NOT NULL", (st,))
+    out = {"station_last_ts": last["ts"] if last else None, "pm25_hour": None}
+    if now_view.get("tier") in ("live", "recent") and not now_view.get("forecast_now"):
+        r = db.one("SELECT ts, pm25 FROM hourly WHERE station = ? AND source = 'station' AND ts = ?", (st, now_view["ts"]))
+        if r and r["pm25"] is not None:
+            out["pm25_hour"] = {"value": round(r["pm25"]), "ts": r["ts"], "source": "station"}
+            return out
+    r = db.one("SELECT ts, pm25 FROM hourly WHERE station = ? AND source = 'cams_corr' AND ts = ?", (st, hour_now.isoformat()))
+    if r and r["pm25"] is not None:
+        out["pm25_hour"] = {"value": round(r["pm25"]), "ts": r["ts"], "source": "cams"}
+    return out
+
+
 def live_station(st):
     row = db.one("SELECT * FROM station_now WHERE station = ?", (st,))
     now = now_ist()
@@ -188,6 +206,7 @@ def live_station(st):
                 "tier": row["tier"], "label": row["label"], "age_h": age, "updated_at": row["updated_at"]}
     if row["ts"]:
         now_view = catch_up(st, now_view, now, cams_lookup([st], row["ts"]), row["updated_at"])
+    now_view.update(station_extras(st, now_view, hour_now))
     return {
         "station": BY_ID[st], "mode": "live", "now": now_view,
         "forecast": fc, "plan_input": {"future": future or None, "history": hist, "now": now},

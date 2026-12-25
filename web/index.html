@@ -3,63 +3,181 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AirSathi</title>
+<title>AirSathi: Karnataka air quality</title>
+<meta name="description" content="Air quality now and for the next 24 hours at 8 Karnataka stations, with simple health advice.">
 <meta name="theme-color" content="#0E7C7B">
 <link rel="manifest" href="/web/manifest.json">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230E7C7B'/%3E%3Cpath d='M14 30c8-6 14 6 22 0s10-4 14-2M14 40c8-6 14 6 22 0s10-4 14-2' stroke='%23fff' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
-  :root { --bg:#F4F7F5; --card:#fff; --ink:#1b2624; --muted:#5b6865; --teal:#0E7C7B; --line:#dfe7e4; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#0f1716; --card:#172120; --ink:#e6eeec; --muted:#a9b6b3; --teal:#5FB3AE; --line:#2a3634; } }
+  :root {
+    --bg:#F4F7F5; --card:#fff; --ink:#1b2624; --muted:#4f5c59; --teal:#0E7C7B; --teal-ink:#0B5E5D; --line:#dfe7e4;
+    --header:#0E7C7B; --on-header:#fff; --link:#0B5E5D; --focus:#0E7C7B; --soft:#EEF4F2; --demo:#37474F;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f1716; --card:#172120; --ink:#e6eeec; --muted:#b4c1be; --teal:#5FB3AE; --teal-ink:#8FD0CB; --line:#2a3634;
+      --header:#0B4F4E; --on-header:#fff; --link:#8FD0CB; --focus:#8FD0CB; --soft:#1d2a28; --demo:#2c3a40; }
+  }
   * { box-sizing:border-box; }
-  body { margin:0; font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
-  header { background:var(--teal); color:#fff; padding:14px 16px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
-  header h1 { font-size:20px; margin:0; flex:1; }
-  header select, header button, input, select { font:inherit; padding:8px 10px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
-  button { cursor:pointer; }
-  main { max-width:960px; margin:0 auto; padding:16px; }
-  .banner { padding:8px 12px; border-radius:10px; margin-bottom:12px; background:#37474F; color:#fff; font-weight:600; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:10px; }
-  .card { background:var(--card); border-radius:18px; padding:16px; margin-bottom:12px; border:1px solid var(--line); }
-  .st { cursor:pointer; border-radius:16px; padding:12px; border:2px solid transparent; }
-  .st.sel { border-color:var(--teal); }
-  .big { font-size:56px; font-weight:700; line-height:1; }
-  .pill { display:inline-block; padding:2px 12px; border-radius:99px; font-weight:600; }
-  .fc { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; }
-  .fc div { border-radius:14px; padding:10px; text-align:center; }
+  body { margin:0; font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Kannada", "Noto Sans Devanagari", sans-serif; background:var(--bg); color:var(--ink); }
+  a { color:var(--link); }
+  :focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+  button, select, input { font:inherit; color:inherit; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+  header { background:var(--header); color:var(--on-header); }
+  .bar { max-width:1120px; margin:0 auto; padding:12px 16px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .brand { flex:1; min-width:180px; }
+  .brand b { font-size:20px; display:block; line-height:1.2; }
+  .brand span { font-size:14px; opacity:.9; }
+  .langs { display:flex; border:1px solid rgba(255,255,255,.55); border-radius:10px; overflow:hidden; }
+  .langs button { background:transparent; color:var(--on-header); border:0; padding:8px 12px; min-height:40px; cursor:pointer; }
+  .langs button[aria-pressed="true"] { background:#fff; color:#0B4F4E; font-weight:600; }
+
+  main { max-width:1120px; margin:0 auto; padding:16px; display:grid; grid-template-columns:minmax(0, 1fr) 340px; gap:16px; align-items:start; }
+  @media (max-width:860px) { main { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; }
+  .stack > * + * { margin-top:16px; }
+  h2 { font-size:20px; margin:0 0 4px; } h3 { font-size:17px; margin:0 0 10px; }
   .muted { color:var(--muted); font-size:14px; }
-  table { border-collapse:collapse; width:100%; font-size:14px; }
-  td, th { text-align:left; padding:6px; border-bottom:1px solid var(--line); }
-  .hidden { display:none; }
-  @media (max-width:520px) { .fc { grid-template-columns:repeat(2, 1fr); } .big { font-size:44px; } .grid { grid-template-columns:repeat(2, 1fr); } }
+
+  .demo { background:var(--demo); color:#fff; border-radius:12px; padding:10px 14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .demo select { background:#fff; color:#1b2624; border:0; border-radius:8px; padding:6px 8px; }
+  .toggle { display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px; }
+  .toggle input { width:20px; height:20px; accent-color:var(--teal); }
+
+  .now { display:flex; gap:20px; align-items:center; flex-wrap:wrap; margin:12px 0 4px; }
+  .aqi { font-size:72px; font-weight:700; line-height:1; letter-spacing:-1px; }
+  .badge { display:inline-block; padding:4px 14px; border-radius:99px; font-weight:700; font-size:17px; }
+  .band { height:10px; border-radius:99px; margin:14px 0 6px; }
+  .action { font-size:19px; font-weight:600; margin:0; }
+  .fc { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; }
+  @media (max-width:520px) { .fc { grid-template-columns:repeat(2, 1fr); } .aqi { font-size:60px; } }
+  .fc div { background:var(--soft); border-radius:14px; padding:12px 10px; border-top:6px solid; }
+  .fc .when { font-size:14px; color:var(--muted); }
+  .fc .v { font-size:26px; font-weight:700; line-height:1.2; }
+  .official { border-left:4px solid var(--line); padding-left:12px; }
+  ol.src { padding-left:20px; margin:6px 0 0; font-size:14px; color:var(--muted); }
+
+  .stations { display:grid; grid-template-columns:1fr; gap:8px; }
+  @media (max-width:860px) and (min-width:521px) { .stations { grid-template-columns:1fr 1fr; } }
+  .st { display:grid; grid-template-columns:8px 1fr auto; gap:12px; align-items:center; width:100%; text-align:left;
+        background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px 12px 10px 0; cursor:pointer; min-height:56px; overflow:hidden; }
+  .st .sw { align-self:stretch; border-radius:0 6px 6px 0; }
+  .st .nm { font-weight:600; line-height:1.25; } .st .ct { font-size:13px; color:var(--muted); }
+  .st .n { text-align:right; font-weight:700; font-size:22px; line-height:1.1; } .st .n small { display:block; font-size:12px; font-weight:500; color:var(--muted); }
+  .st[aria-pressed="true"] { border:2px solid var(--teal); background:var(--soft); }
+
+  .skeleton { background:linear-gradient(90deg, var(--soft), var(--line), var(--soft)); background-size:200% 100%; animation:sh 1.4s infinite; border-radius:10px; }
+  @keyframes sh { to { background-position:-200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .skeleton { animation:none; } }
+  .btn { background:var(--teal); color:#fff; border:0; border-radius:10px; padding:10px 16px; min-height:44px; cursor:pointer; font-weight:600; }
+  @media (prefers-color-scheme: dark) { .btn { color:#0f1716; } }
+  input[type=email], input[type=password] { padding:10px; border-radius:10px; border:1px solid var(--line); background:var(--card); min-height:44px; width:100%; max-width:320px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; } td, th { text-align:left; padding:6px; border-bottom:1px solid var(--line); }
+  footer { max-width:1120px; margin:0 auto; padding:8px 16px 32px; }
+  .linkbtn { background:none; border:0; padding:0; color:var(--link); text-decoration:underline; cursor:pointer; font-size:14px; }
+  .picker { display:none; margin:6px 0 0; }
+  .picker select { width:100%; padding:10px; min-height:44px; border-radius:10px; border:1px solid var(--line); background:var(--card); }
+  @media (max-width:860px) { .picker { display:block; } }
+  .hidden { display:none !important; }
 </style>
 </head>
 <body>
 <header>
-  <h1>AirSathi · Karnataka air quality</h1>
-  <select id="mode" aria-label="Mode"><option value="demo">Demo mode</option><option value="live">Live</option></select>
-  <select id="period" aria-label="Demo period"></select>
-  <button id="loginBtn">Log in</button>
+  <div class="bar">
+    <div class="brand"><b>AirSathi</b><span data-t="tagline">Karnataka air quality</span></div>
+    <div class="langs" role="group" aria-label="Language">
+      <button data-lang="en" lang="en">EN</button><button data-lang="kn" lang="kn">ಕನ್ನಡ</button><button data-lang="hi" lang="hi">हिंदी</button>
+    </div>
+  </div>
 </header>
+
 <main>
-  <div id="banner" class="banner hidden"></div>
-  <div id="stations" class="grid"></div>
-  <section id="detail" class="card"></section>
-  <section id="advice" class="card"></section>
-  <section id="admin" class="card hidden"></section>
-  <section id="login" class="card hidden">
-    <h3>Log in</h3>
-    <p><input id="email" placeholder="E-mail" autocomplete="email"> <input id="pw" type="password" placeholder="Password" autocomplete="current-password">
-    <button id="doLogin">Log in</button></p>
-    <p class="muted">New accounts are created in the AirSathi app. The first account ever created is the admin.</p>
-    <p id="loginErr" class="muted"></p>
-  </section>
-  <p class="muted">Forecasts by the CSH-AQI model (CPCB AQI). Advice from CPCB [1], NCDC/MoHFW [3][4] and WHO [5]. Not medical advice; in an emergency call 112.
-  Station data: KSPCB via OpenAQ (CC BY 4.0). Model data: CAMS via Open-Meteo. <a href="/docs">API docs</a></p>
+  <div class="stack">
+    <div id="demo" class="demo hidden" role="status"></div>
+    <section id="detail" class="card" aria-live="polite"></section>
+    <section id="advice" class="card"></section>
+    <section id="admin" class="card hidden"></section>
+  </div>
+
+  <aside class="stack">
+    <section class="card">
+      <h3 data-t="stations">Stations</h3>
+      <div id="stations" class="stations"></div>
+      <label class="toggle" style="margin-top:14px"><input type="checkbox" id="demoToggle"> <span data-t="show_demo">Show demo (replay real past forecasts)</span></label>
+    </section>
+  </aside>
 </main>
+
+<footer>
+  <section id="login" class="card hidden" style="margin-bottom:16px">
+    <h3 data-t="admin_login">Admin log-in</h3>
+    <p class="muted" data-t="admin_note">Only for the AirSathi admin. Family accounts are made in the Android app.</p>
+    <form id="loginForm">
+      <p><label class="sr" for="email">E-mail</label><input id="email" type="email" placeholder="E-mail" autocomplete="email" required></p>
+      <p><label class="sr" for="pw">Password</label><input id="pw" type="password" placeholder="Password" autocomplete="current-password" required></p>
+      <button class="btn" type="submit" data-t="sign_in">Log in</button>
+      <p id="loginErr" class="muted" role="alert"></p>
+    </form>
+  </section>
+  <p class="muted"><span data-t="credits">Forecasts by the CSH-AQI model (CPCB AQI). Station data: KSPCB via OpenAQ (CC BY 4.0). Model data: CAMS via Open-Meteo.</span>
+    <a href="/docs">API docs</a> · <button class="linkbtn" id="loginBtn" data-t="admin_login">Admin log-in</button></p>
+</footer>
+
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const darkText = (c) => (c?.index ?? 0) <= 3 ? "#1b1b1b" : "#fff";
-let state = { mode: "demo", period: "spring", station: "silkboard", token: localStorage.getItem("airsathi_token") };
+const onCat = (c) => (c?.index ?? 0) <= 3 ? "#1b1b1b" : "#fff";     // dark text on Good..Poor, white on Very Poor/Severe
+const POLL = { pm25: "PM2.5", pm10: "PM10", no2: "NO₂", so2: "SO₂", o3: "Ozone", co: "CO", nh3: "NH₃" };
+
+// Interface text. Kannada and Hindi come from the Android app's strings where it has them (marked "app").
+const T = {
+  en: { tagline: "Karnataka air quality", stations: "Stations", change_station: "Change station", show_demo: "Show demo (replay real past forecasts)",
+        air_now: "Air quality now", next_24h: "Next 24 hours", what_to_do: "What to do", sources: "Sources",
+        main_pollutant: "Mainly %s", likely: "likely %s–%s", no_data: "No data for this station right now.",
+        loading: "Loading…", waking: "Waking up the server. This can take up to a minute.", retry: "Try again",
+        error_network: "Could not reach the AirSathi server.", err_hint: "It may still be waking up. Wait a minute, then try again.", official: "Official guidance", tip: "Tip", demo: "DEMO",
+        admin_login: "Admin log-in", log_out: "Log out", sign_in: "Log in",
+        admin_note: "Only for the AirSathi admin. Family accounts are made in the Android app.",
+        credits: "Forecasts by the CSH-AQI model (CPCB AQI). Station data: KSPCB via OpenAQ (CC BY 4.0). Model data: CAMS via Open-Meteo.",
+        try_demo: "Show the demo instead" },
+  kn: { tagline: "ಕರ್ನಾಟಕದ ವಾಯು ಗುಣಮಟ್ಟ", stations: "ನಿಲ್ದಾಣಗಳು", change_station: "ನಿಲ್ದಾಣ ಬದಲಿಸಿ", show_demo: "ಡೆಮೊ ತೋರಿಸಿ (ಹಿಂದಿನ ನಿಜವಾದ ಮುನ್ಸೂಚನೆಗಳು)",
+        air_now: "ಈಗಿನ ವಾಯು ಗುಣಮಟ್ಟ", next_24h: "ಮುಂದಿನ 24 ಗಂಟೆಗಳು", what_to_do: "ಏನು ಮಾಡಬೇಕು", sources: "ಮೂಲಗಳು",
+        main_pollutant: "ಮುಖ್ಯವಾಗಿ %s", likely: "ಸಂಭಾವ್ಯ %s–%s", no_data: "ಈ ನಿಲ್ದಾಣಕ್ಕೆ ಈಗ ಮಾಹಿತಿ ಇಲ್ಲ.",
+        loading: "ಲೋಡ್ ಆಗುತ್ತಿದೆ…", waking: "ಸರ್ವರ್ ಆರಂಭವಾಗುತ್ತಿದೆ. ಇದಕ್ಕೆ ಒಂದು ನಿಮಿಷದವರೆಗೆ ಬೇಕಾಗಬಹುದು.", retry: "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+        error_network: "AirSathi ಸರ್ವರ್ ತಲುಪಲಾಗಲಿಲ್ಲ.", err_hint: "ಸರ್ವರ್ ಇನ್ನೂ ಆರಂಭವಾಗುತ್ತಿರಬಹುದು. ಒಂದು ನಿಮಿಷ ಕಾದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", official: "ಅಧಿಕೃತ ಮಾರ್ಗದರ್ಶನ", tip: "ಸಲಹೆ", demo: "ಡೆಮೊ",
+        admin_login: "ನಿರ್ವಾಹಕ ಲಾಗಿನ್", log_out: "ಲಾಗ್ ಔಟ್", sign_in: "ಲಾಗಿನ್",
+        admin_note: "AirSathi ನಿರ್ವಾಹಕರಿಗೆ ಮಾತ್ರ. ಕುಟುಂಬದ ಖಾತೆಗಳನ್ನು Android ಆ್ಯಪ್‌ನಲ್ಲಿ ಮಾಡಲಾಗುತ್ತದೆ.",
+        credits: "CSH-AQI ಮಾದರಿಯ ಮುನ್ಸೂಚನೆಗಳು (CPCB AQI). ನಿಲ್ದಾಣ ಮಾಹಿತಿ: KSPCB, OpenAQ ಮೂಲಕ (CC BY 4.0). ಮಾದರಿ ಮಾಹಿತಿ: CAMS, Open-Meteo ಮೂಲಕ.",
+        try_demo: "ಬದಲಿಗೆ ಡೆಮೊ ತೋರಿಸಿ" },
+  hi: { tagline: "कर्नाटक की वायु गुणवत्ता", stations: "स्टेशन", change_station: "स्टेशन बदलें", show_demo: "डेमो दिखाएँ (पुराने असली पूर्वानुमान)",
+        air_now: "अभी की वायु गुणवत्ता", next_24h: "अगले 24 घंटे", what_to_do: "क्या करें", sources: "स्रोत",
+        main_pollutant: "मुख्यतः %s", likely: "संभावित %s–%s", no_data: "इस स्टेशन के लिए अभी डेटा नहीं है।",
+        loading: "लोड हो रहा है…", waking: "सर्वर शुरू हो रहा है। इसमें एक मिनट तक लग सकता है।", retry: "फिर से कोशिश करें",
+        error_network: "AirSathi सर्वर तक नहीं पहुँच सके।", err_hint: "सर्वर शायद अभी शुरू हो रहा है। एक मिनट रुककर फिर से कोशिश करें।", official: "आधिकारिक मार्गदर्शन", tip: "सुझाव", demo: "डेमो",
+        admin_login: "एडमिन लॉग-इन", log_out: "लॉग आउट", sign_in: "लॉग इन",
+        admin_note: "केवल AirSathi एडमिन के लिए। परिवार के खाते Android ऐप में बनते हैं।",
+        credits: "CSH-AQI मॉडल के पूर्वानुमान (CPCB AQI)। स्टेशन डेटा: KSPCB, OpenAQ के माध्यम से (CC BY 4.0)। मॉडल डेटा: CAMS, Open-Meteo के माध्यम से।",
+        try_demo: "इसके बजाय डेमो दिखाएँ" },
+};
+const LOCALE = { en: "en-IN", kn: "kn-IN", hi: "hi-IN" };
+
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem("airsathi_web") || "{}"); } catch (e) {}
+let state = { mode: saved.mode || "live", period: saved.period || "spring", station: saved.station || "silkboard",
+              lang: saved.lang || "en", token: null, periods: [], list: [] };
+try { state.token = localStorage.getItem("airsathi_token"); } catch (e) {}
+const persist = () => { try { localStorage.setItem("airsathi_web", JSON.stringify({ mode: state.mode, period: state.period, station: state.station, lang: state.lang })); } catch (e) {} };
+const tr = (k, ...a) => { let s = (T[state.lang] || T.en)[k] ?? T.en[k] ?? k; a.forEach((v) => { s = s.replace("%s", v); }); return s; };
+
+// Times: the API sends local Indian times without a zone, so they are formatted as they are.
+const asLocal = (iso) => iso ? new Date(iso.length === 19 ? iso + "+05:30" : iso) : null;
+const fmt = (iso, opts) => { const d = asLocal(iso); return d ? d.toLocaleString(LOCALE[state.lang], { timeZone: "Asia/Kolkata", ...opts }) : ""; };
+const longTime = (iso) => fmt(iso, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const hourLabel = (iso, base) => {
+  const sameDay = fmt(iso, { day: "numeric" }) === fmt(base, { day: "numeric" });
+  return sameDay ? fmt(iso, { hour: "numeric" }) : fmt(iso, { weekday: "short", hour: "numeric" });
+};
 
 async function api(path, opts = {}) {
   const h = opts.headers || {};
@@ -69,37 +187,90 @@ async function api(path, opts = {}) {
   return r.json();
 }
 const q = () => `mode=${state.mode}&period=${state.period}`;
-const t = (iso) => iso ? new Date(iso).toLocaleString([], { weekday: "short", hour: "numeric" }) : "";
 
-async function loadStations() {
-  const list = await api(`/api/stations?${q()}`);
-  $("stations").innerHTML = list.map((s) => {
-    const c = s.now?.category; const bg = c?.color || "#9e9e9e";
-    return `<div class="st ${s.id === state.station ? "sel" : ""}" data-id="${s.id}" style="background:${bg};color:${darkText(c)}">
-      <b>${esc(s.name)}</b><br><span class="muted" style="color:inherit">${esc(s.city)}</span>
-      <div style="font-size:30px;font-weight:700">${s.now?.aqi != null ? Math.round(s.now.aqi) : "–"}</div>${esc(c?.name || "No data")}</div>`;
-  }).join("");
-  document.querySelectorAll(".st").forEach((el) => el.onclick = () => { state.station = el.dataset.id; refresh(); });
+function applyText() {
+  document.documentElement.lang = state.lang;
+  document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = tr(el.dataset.t); });
+  document.querySelectorAll(".langs button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === state.lang));
+  $("loginBtn").textContent = state.token ? tr("log_out") : tr("admin_login");
+  $("demoToggle").checked = state.mode === "demo";
 }
 
-async function loadDetail() {
-  const d = await api(`/api/stations/${state.station}?${q()}`);
+function showLoading() {
+  $("detail").innerHTML = `<div class="skeleton" style="height:24px;width:50%"></div>
+    <div class="skeleton" style="height:72px;width:40%;margin-top:16px"></div>
+    <div class="skeleton" style="height:90px;margin-top:20px"></div><p class="muted" id="wait">${esc(tr("loading"))}</p>`;
+  $("advice").innerHTML = `<div class="skeleton" style="height:60px"></div>`;
+  clearTimeout(showLoading.t);
+  showLoading.t = setTimeout(() => { const w = $("wait"); if (w) w.textContent = tr("waking"); }, 3000);
+}
+
+function picker() {
+  return `<div class="picker"><label class="sr" for="stSel">${esc(tr("change_station"))}</label>
+    <select id="stSel">${state.list.map((s) => `<option value="${esc(s.id)}" ${s.id === state.station ? "selected" : ""}>${esc(s.name)}, ${esc(s.city)}${s.now?.aqi != null ? " · " + Math.round(s.now.aqi) : ""}</option>`).join("")}</select></div>`;
+}
+function bindPicker() { const el = $("stSel"); if (el) el.onchange = (e) => { state.station = e.target.value; persist(); refresh(); }; }
+
+function renderStations(list) {
+  state.list = list;
+  $("stations").innerHTML = list.map((s) => {
+    const c = s.now?.category;
+    return `<button class="st" data-id="${esc(s.id)}" aria-pressed="${s.id === state.station}">
+      <span class="sw" style="background:${c?.color || "#9e9e9e"}"></span>
+      <span><span class="nm">${esc(s.name)}</span><br><span class="ct">${esc(s.city)}</span></span>
+      <span class="n">${s.now?.aqi != null ? Math.round(s.now.aqi) : "–"}<small>${esc(c?.name || "")}</small></span></button>`;
+  }).join("");
+  document.querySelectorAll(".st").forEach((el) => el.onclick = () => {
+    state.station = el.dataset.id; persist(); refresh();
+    if (window.matchMedia("(max-width:860px)").matches) $("detail").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
+
+function renderDemoBar(d) {
+  const on = state.mode === "demo";
+  $("demo").classList.toggle("hidden", !on);
+  if (!on) return;
+  $("demo").innerHTML = `<b>${esc(tr("demo"))}</b><label class="sr" for="period">Period</label>
+    <select id="period">${state.periods.map((p) => `<option value="${esc(p.id)}" ${p.id === state.period ? "selected" : ""}>${esc(p.label)}</option>`).join("")}</select>
+    <span>${esc(longTime(d?.now?.ts))}</span>`;
+  $("period").onchange = (e) => { state.period = e.target.value; persist(); refresh(); };
+}
+
+function renderDetail(d) {
   const n = d.now, c = n.category;
-  $("banner").classList.toggle("hidden", state.mode !== "demo");
-  $("banner").textContent = `DEMO · ${d.period_label || ""} · ${n.ts ? new Date(n.ts).toLocaleString() : ""}`;
-  $("detail").innerHTML = `<h2>${esc(d.station.name)}, ${esc(d.station.city)}</h2>
-    <div class="big">${n.aqi != null ? Math.round(n.aqi) : "–"}</div>
-    <span class="pill" style="background:${c?.color || "#ccc"};color:${darkText(c)}">${esc(c?.name || "No data")}</span>
-    ${n.dominant ? `<span class="muted"> mainly ${esc({pm25:"PM2.5",pm10:"PM10",no2:"NO2",so2:"SO2",o3:"Ozone",co:"CO"}[n.dominant] || n.dominant)}</span>` : ""}
-    <p class="muted">${esc(n.label)}</p>
-    <h3>Next 24 hours</h3>
-    <div class="fc">${d.forecast.map((f) => `<div style="background:${f.category?.color};color:${darkText(f.category)}">
-      +${f.h} h<br><b style="font-size:26px">${f.aqi}</b><br>${esc(f.category?.name)}<br><small>likely ${f.lo}–${f.hi}</small></div>`).join("")}</div>`;
-  const a = await api(`/api/advice?station=${state.station}&${q()}`);
+  const head = `<p class="muted" style="margin:0">${esc(tr("air_now"))}</p><h2>${esc(d.station.name)}, ${esc(d.station.city)}</h2>` + picker();
+  if (n.aqi == null) {
+    $("detail").innerHTML = head + `<p>${esc(tr("no_data"))}</p>` +
+      (state.mode === "live" ? `<button class="btn" id="goDemo">${esc(tr("try_demo"))}</button>` : "");
+    const g = $("goDemo"); if (g) g.onclick = () => { state.mode = "demo"; persist(); refresh(); };
+    return;
+  }
+  $("detail").innerHTML = head + `
+    <div class="now"><span class="aqi">${Math.round(n.aqi)}</span>
+      <span><span class="badge" style="background:${c?.color};color:${onCat(c)}">${esc(c?.name)}</span><br>
+      ${n.dominant ? `<span class="muted">${esc(tr("main_pollutant", POLL[n.dominant] || n.dominant))}</span>` : ""}</span></div>
+    <p class="muted" style="margin:0">${esc(n.label)}${n.ts && state.mode === "live" ? " · " + esc(longTime(n.ts)) : ""}</p>
+    <h3 style="margin-top:22px">${esc(tr("next_24h"))}</h3>
+    <div class="fc">${(d.forecast || []).map((f) => `<div style="border-top-color:${f.category?.color || "#9e9e9e"}">
+      <span class="when">${esc(hourLabel(f.target, n.ts))}</span><br><span class="v">${f.aqi}</span><br>
+      <span>${esc(f.category?.name || "")}</span><br><span class="muted">${esc(tr("likely", f.lo, f.hi))}</span></div>`).join("")}</div>`;
+}
+
+function renderAdvice(a) {
   const ad = a.advice_now;
-  $("advice").innerHTML = ad ? `<h3>What to do (general advice)</h3><p><b>${esc(ad.headline.text)}</b> ${esc(ad.headline.source)}</p>
-    <ul>${ad.actions.map((x) => `<li>${esc(x.text)} ${esc(x.source)}</li>`).join("")}</ul>
-    ${ad.tip ? `<p>💡 ${esc(ad.tip.text)} ${esc(ad.tip.source)}</p>` : ""}<p class="muted">${esc(a.disclaimer.text)}</p>` : "<p>No advice: no data.</p>";
+  if (!ad) { $("advice").innerHTML = `<p>${esc(tr("no_data"))}</p>`; return; }
+  const [first, ...rest] = ad.actions || [];
+  const used = new Set([ad.headline?.source, first?.source, ...rest.map((x) => x.source), ad.tip?.source, ad.doctor?.source].join("").match(/\d/g) || []);
+  $("advice").innerHTML = `<h3>${esc(tr("what_to_do"))}</h3>
+    <div class="band" style="background:${ad.category?.color}"></div>
+    ${first ? `<p class="action">${esc(first.text)} <span class="muted">${esc(first.source)}</span></p>` : ""}
+    ${rest.length ? `<ul>${rest.map((x) => `<li>${esc(x.text)} <span class="muted">${esc(x.source)}</span></li>`).join("")}</ul>` : ""}
+    ${ad.tip ? `<p><b>${esc(tr("tip"))}:</b> ${esc(ad.tip.text)} <span class="muted">${esc(ad.tip.source)}</span></p>` : ""}
+    ${ad.doctor ? `<p>${esc(ad.doctor.text)} <span class="muted">${esc(ad.doctor.source)}</span></p>` : ""}
+    <div class="official"><p class="muted" style="margin:0"><b>${esc(tr("official"))}:</b> ${esc(ad.headline?.text)} ${esc(ad.headline?.source)}</p></div>
+    <p class="muted">${esc(a.disclaimer?.text)}</p>
+    <p class="muted" style="margin-bottom:0"><b>${esc(tr("sources"))}</b></p>
+    <ol class="src">${Object.entries(a.sources || {}).filter(([k]) => used.has(k.replace(/\D/g, ""))).map(([k, v]) => `<li style="list-style:none">${esc(k)} ${esc(v)}</li>`).join("")}</ol>`;
 }
 
 async function loadAdmin() {
@@ -109,36 +280,53 @@ async function loadAdmin() {
     $("admin").classList.remove("hidden");
     $("admin").innerHTML = `<h3>Admin dashboard</h3>
       <p>Users: <b>${o.users}</b> · Family members: <b>${o.members}</b> · Phones: <b>${o.devices}</b> · Diary entries: <b>${o.diary_entries}</b></p>
-      <h4>Data source per station</h4><table><tr><th>Station</th><th>Source</th><th>Reading time</th></tr>
+      <h3>Data source per station</h3><table><tr><th>Station</th><th>Source</th><th>Reading time</th></tr>
       ${o.status.map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(s.label)}</td><td>${esc(s.ts || "")}</td></tr>`).join("")}</table>
-      <h4>Alerts sent (7 days)</h4><table>${o.alerts_last_7d.map((r) => `<tr><td>${esc(r.station)}</td><td>${esc(r.level)}</td><td>${r.n}</td></tr>`).join("") || "<tr><td>None yet</td></tr>"}</table>
-      <h4>Hourly job runs</h4><table><tr><th>Started (UTC)</th><th>Status</th></tr>
+      <h3 style="margin-top:16px">Alerts sent (7 days)</h3><table>${o.alerts_last_7d.map((r) => `<tr><td>${esc(r.station)}</td><td>${esc(r.level)}</td><td>${r.n}</td></tr>`).join("") || "<tr><td>None yet</td></tr>"}</table>
+      <h3 style="margin-top:16px">Hourly job runs</h3><table><tr><th>Started (UTC)</th><th>Status</th></tr>
       ${o.job_runs.map((r) => `<tr><td>${esc(r.started)}</td><td>${esc(r.status)}</td></tr>`).join("") || "<tr><td>No runs yet</td></tr>"}</table>
-      <h4>Newest users</h4><table>${o.recent_users.map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.created_at)}</td></tr>`).join("")}</table>`;
+      <h3 style="margin-top:16px">Newest users</h3><table>${o.recent_users.map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.created_at)}</td></tr>`).join("")}</table>`;
   } catch (e) { $("admin").classList.add("hidden"); }
 }
 
+let run = 0;
 async function refresh() {
-  try { await loadStations(); await loadDetail(); } catch (e) { $("detail").innerHTML = `<p>Could not load data (${esc(e.message)}). The free server may be waking up: wait a minute and reload.</p>`; }
+  const me = ++run;
+  applyText();
+  showLoading();
+  try {
+    const [list, d, a] = await Promise.all([
+      api(`/api/stations?${q()}`), api(`/api/stations/${state.station}?${q()}`),
+      api(`/api/advice?station=${state.station}&${q()}&lang=${state.lang}`)]);
+    if (me !== run) return;                       // a newer refresh started meanwhile
+    clearTimeout(showLoading.t);
+    renderStations(list); renderDemoBar(d); renderDetail(d); bindPicker(); renderAdvice(a);
+  } catch (e) {
+    if (me !== run) return;
+    clearTimeout(showLoading.t);
+    $("detail").innerHTML = `<p>${esc(tr("error_network"))} ${esc(tr("err_hint"))}</p><button class="btn" id="again">${esc(tr("retry"))}</button>`;
+    $("advice").innerHTML = "";
+    $("again").onclick = refresh;
+  }
   loadAdmin();
-  $("loginBtn").textContent = state.token ? "Log out" : "Log in";
-  $("period").style.display = state.mode === "demo" ? "" : "none";
 }
 
-$("mode").onchange = (e) => { state.mode = e.target.value; refresh(); };
-$("period").onchange = (e) => { state.period = e.target.value; refresh(); };
+document.querySelectorAll(".langs button").forEach((b) => b.onclick = () => { state.lang = b.dataset.lang; persist(); refresh(); });
+$("demoToggle").onchange = (e) => { state.mode = e.target.checked ? "demo" : "live"; persist(); refresh(); };
 $("loginBtn").onclick = () => {
-  if (state.token) { state.token = null; localStorage.removeItem("airsathi_token"); refresh(); }
-  else $("login").classList.toggle("hidden");
+  if (state.token) { state.token = null; try { localStorage.removeItem("airsathi_token"); } catch (e) {} refresh(); }
+  else { $("login").classList.toggle("hidden"); if (!$("login").classList.contains("hidden")) $("email").focus(); }
 };
-$("doLogin").onclick = async () => {
+$("loginForm").onsubmit = async (ev) => {
+  ev.preventDefault();
   try {
     const r = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ email: $("email").value, password: $("pw").value }) });
-    state.token = r.token; localStorage.setItem("airsathi_token", r.token); $("login").classList.add("hidden"); refresh();
+    state.token = r.token; try { localStorage.setItem("airsathi_token", r.token); } catch (e) {}
+    $("login").classList.add("hidden"); refresh();
   } catch (e) { $("loginErr").textContent = "Login failed: " + e.message; }
 };
 
-api("/api/demo/periods").then((ps) => { $("period").innerHTML = ps.map((p) => `<option value="${p.id}">${esc(p.label)}</option>`).join(""); });
+api("/api/demo/periods").then((ps) => { state.periods = ps; if (state.mode === "demo") refresh(); }).catch(() => {});
 refresh();
 </script>
 </body>

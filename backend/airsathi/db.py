@@ -18,7 +18,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
   id {serial}, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL, pw_hash TEXT NOT NULL,
   is_admin INTEGER NOT NULL DEFAULT 0, lang TEXT NOT NULL DEFAULT 'en', created_at TEXT NOT NULL,
-  reset_code TEXT, reset_expires TEXT);
+  reset_code TEXT, reset_expires TEXT, reset_attempts INTEGER NOT NULL DEFAULT 0, token_version INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS members (
   id {serial}, user_id INTEGER NOT NULL, name TEXT NOT NULL, age INTEGER, conditions TEXT NOT NULL DEFAULT '[]',
   station TEXT NOT NULL DEFAULT 'silkboard', alert_threshold INTEGER, is_self INTEGER NOT NULL DEFAULT 0,
@@ -164,6 +164,21 @@ def upsert(table, keys, row):
     execute(q, tuple(row[c] for c in cols))
 
 
+# Columns added after the first release. init() adds any that an existing database (e.g. Neon) lacks; no data is lost.
+NEW_COLUMNS = [
+    ("users", "reset_attempts", "INTEGER NOT NULL DEFAULT 0"),
+    ("users", "token_version", "INTEGER NOT NULL DEFAULT 0"),
+]
+
+
+def _columns(cur, table):
+    if IS_PG:
+        cur.execute("SELECT column_name FROM information_schema.columns WHERE table_name = %s", (table,))
+        return {r[0] for r in cur.fetchall()}
+    cur.execute(f"PRAGMA table_info({table})")
+    return {r[1] for r in cur.fetchall()}
+
+
 def init():
     serial = "SERIAL PRIMARY KEY" if IS_PG else "INTEGER PRIMARY KEY AUTOINCREMENT"
     with conn() as c:
@@ -171,3 +186,6 @@ def init():
         for stmt in SCHEMA.format(serial=serial).split(";"):
             if stmt.strip():
                 cur.execute(stmt)
+        for table, col, decl in NEW_COLUMNS:
+            if col not in _columns(cur, table):
+                cur.execute(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")

@@ -27,8 +27,9 @@ TIER_LABELS = {
 }
 
 
-def confidence(h):
-    return "high" if h <= 6 else "moderate"
+def confidence(lead_h):
+    """By hours between the reading a forecast starts from and its target (an old reading lowers confidence)."""
+    return "high" if lead_h <= 6 else ("moderate" if lead_h <= 24 else "low")
 
 
 def now_ist():
@@ -163,10 +164,16 @@ def live_station(st):
                         "label": TIER_LABELS["none"], "age_h": None},
                 "forecast": [], "plan_input": {"future": None, "history": [], "now": now}}
     fc = []
+    hour_now = now.replace(minute=0, second=0, microsecond=0)
     for f in db.query("SELECT * FROM forecasts WHERE station = ? ORDER BY horizon", (st,)):
-        fc.append({"h": f["horizon"], "target": f["target"], "aqi": f["aqi"], "lo": f["lo"], "hi": f["hi"],
-                   "category": category(f["aqi"]), "confidence": confidence(f["horizon"]) if f["method"] != "cams" else "low",
-                   "method": f["method"]})
+        target = dt.datetime.fromisoformat(f["target"])
+        if target <= now:                                     # safety net: never show an hour that has passed
+            continue
+        h = max(1, round((target - hour_now).total_seconds() / 3600))           # hours from now, for "in 6 h"
+        lead = (target - dt.datetime.fromisoformat(f["origin"])).total_seconds() / 3600   # hours from the reading used
+        fc.append({"h": h, "target": f["target"], "aqi": f["aqi"], "lo": f["lo"], "hi": f["hi"],
+                   "category": category(f["aqi"]), "confidence": confidence(lead) if f["method"] != "cams" else "low",
+                   "method": f["method"], "lead_h": round(lead)})
     since = (now - dt.timedelta(days=28)).isoformat()
     hist = [(dt.datetime.fromisoformat(r["ts"]), r["pm25"], r["pm10"])
             for r in db.query("SELECT ts, pm25, pm10 FROM hourly WHERE station = ? AND source = 'station' AND ts >= ? ORDER BY ts",
@@ -181,8 +188,6 @@ def live_station(st):
                 "tier": row["tier"], "label": row["label"], "age_h": age, "updated_at": row["updated_at"]}
     if row["ts"]:
         now_view = catch_up(st, now_view, now, cams_lookup([st], row["ts"]), row["updated_at"])
-        if now_view.get("forecast_now"):
-            fc = [f for f in fc if f["target"] > now_view["ts"]]          # drop forecast hours that are already past
     return {
         "station": BY_ID[st], "mode": "live", "now": now_view,
         "forecast": fc, "plan_input": {"future": future or None, "history": hist, "now": now},

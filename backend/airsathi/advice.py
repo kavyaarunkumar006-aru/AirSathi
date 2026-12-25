@@ -14,7 +14,8 @@ VULNERABLE = {"lung", "heart", "pregnant", "child", "older", "outdoor_worker", "
 
 TIPS_BY_LEVEL = {   # lowest category index (0 = Good) from which each tip is shown
     "tip_check": 1, "tip_traffic": 1, "tip_fuel": 1, "tip_burn": 1, "tip_smoke": 1,
-    "tip_windows": 3, "tip_mop": 3, "tip_coils": 3, "tip_cloth": 3,
+    "tip_windows": 3, "tip_mop": 3, "tip_coils": 3,
+    "tip_cloth": 4,     # from Very Poor only: at Poor the official action still mentions cloth (see messages.py)
     "tip_eyes": 4, "tip_purifier": 4, "tip_ac": 4,
 }
 
@@ -42,15 +43,16 @@ def alert_threshold(groups, chosen=None):
     return min(int(chosen), d) if chosen else d
 
 
-def personal_advice(aqi, age=None, conditions=None, lang="en", seed=0):
-    """Return {category, headline, actions[], tip, doctor, alert, threshold} for one person."""
+def personal_advice(aqi, age=None, conditions=None, lang="en", seed=0, chosen=None):
+    """Return {category, headline, actions[], tip, doctor, alert, threshold} for one person.
+    `chosen` is the member's own alert level (it can only lower the default), so the screen and the phone alerts agree."""
     cat = category(aqi)
     if cat is None:
         return None
     k, lvl = cat["key"], cat["index"]          # lvl: 0 Good ... 5 Severe
     groups = groups_for(age, conditions)
     vul = is_vulnerable(groups)
-    thr = alert_threshold(groups)
+    thr = alert_threshold(groups, chosen)
     actions = [t(("vul_" if vul else "gen_") + k, lang)]
 
     if "lung" in groups or "heart" in groups:

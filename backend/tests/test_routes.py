@@ -36,7 +36,12 @@ def raises(code, f, *a, **k):
 db.init()
 tok = main.signup(main.SignUp(email="Kavya@Example.com", name="Kavya", password="secret123", age=21, conditions=["lung"]))["token"]
 u = main.current_user("Bearer " + tok)
-check(u["email"] == "kavya@example.com" and u["is_admin"] == 1, "sign-up lower-cases e-mail; first account is admin")
+check(u["email"] == "kavya@example.com" and u["is_admin"] == 0, "sign-up lower-cases e-mail; nobody becomes admin by signing up")
+check(raises(403, main.admin_user, u), "a new account cannot open admin routes")
+from airsathi import make_admin  # noqa: E402
+check(make_admin.main(["kavya@example.com"]) == 0, "make_admin grants the role")
+u = main.current_user("Bearer " + tok)
+check(u["is_admin"] == 1, "admin after make_admin")
 check(raises(409, main.signup, main.SignUp(email="kavya@example.com", name="X", password="secret123")), "duplicate e-mail refused")
 check(raises(401, main.login, main.Login(email="kavya@example.com", password="nope")), "wrong password refused")
 check("token" in main.login(main.Login(email="kavya@example.com", password="secret123")), "login works")
@@ -56,7 +61,10 @@ g = main.advice("hebbal", mode="demo", period="summer", age=35, conditions="athl
 check(g["advice_now"] is not None, "guest advice works")
 
 d = main.diary_add(main.DiaryIn(member_id=kid["id"], symptoms=["cough", "made_up"], mode="demo"), u)
-check(d["symptoms"] == ["cough"] and d["aqi"] is not None, "diary keeps known symptoms and records AQI")
+live_aqi = main._view(kid["station"], "live", "spring", None)["now"]["aqi"]
+demo_aqi = main._view(kid["station"], "demo", "spring", None)["now"]["aqi"]
+check(d["symptoms"] == ["cough"] and d["aqi"] == live_aqi and (demo_aqi is None or d["aqi"] != demo_aqi or live_aqi == demo_aqi),
+      "diary keeps known symptoms and stores the LIVE AQI even in Demo mode")
 lst = main.diary_list(None, u)
 check(lst["summary"][0]["symptom"] == "cough" and lst["summary"][0]["count"] == 1, "diary summary")
 

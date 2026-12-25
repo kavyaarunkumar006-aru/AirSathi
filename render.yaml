@@ -16,7 +16,7 @@ services:
         sync: false
       - key: JWT_SECRET          # any long random text
         generateValue: true
-      - key: ADMIN_EMAILS        # your e-mail, gets the admin dashboard
+      - key: ADMIN_EMAILS        # no longer used: see backend/airsathi/make_admin.py to grant admin
         sync: false
       - key: SMTP_HOST
         value: smtp.gmail.com

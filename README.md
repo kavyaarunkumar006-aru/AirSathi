@@ -59,6 +59,7 @@ cd backend
 pip install -r requirements.txt
 python -m tests.test_logic
 python -m tests.test_routes
+python -m tests.test_audit_fixes
 uvicorn airsathi.main:app --reload --port 8000
 ```
 Check: both tests print `ALL ... PASSED`; then open http://127.0.0.1:8000 (website) and http://127.0.0.1:8000/docs (every API endpoint,
@@ -75,7 +76,7 @@ with a "Try it out" button). Press Ctrl+C to stop the server. Locally the data i
 1. render.com → **New → Blueprint** → connect GitHub → choose the `airsathi` repo → **Apply**. It reads `render.yaml`.
 2. It asks for values:
    - `DATABASE_URL` = the Neon connection string
-   - `ADMIN_EMAILS` = your e-mail (that account gets the admin dashboard)
+   - `ADMIN_EMAILS` is no longer used. Nobody becomes admin by signing up; see the admin step below
    - `SMTP_USER` / `SMTP_PASSWORD` = optional, for "forgot password" e-mails (Gmail address + a Gmail App Password). Leave empty for now if you like.
 3. Wait for the build (3 to 5 min). Render shows your address, e.g. `https://airsathi-api.onrender.com`.
 4. Check: open `https://<your address>/api/health` → `{"ok": true, ..., "database": "postgres"}`. Then open the address itself: the website.
@@ -127,7 +128,7 @@ Phone and laptop must be on the same Wi-Fi. (The Android emulator uses `http://1
 
 ## Step 8. Make yourself admin and test alerts
 
-1. Create your account in the app with the e-mail you put in `ADMIN_EMAILS`. (The very first account is also admin.)
+1. Create your account in the app, then make it admin yourself (signing up never gives admin rights). Render's free plan has no shell, so either open the **Neon dashboard → SQL Editor** and run `UPDATE users SET is_admin = 1 WHERE email = 'you@example.com';`, or run `python -m airsathi.make_admin you@example.com` from the `backend` folder on your laptop with `DATABASE_URL` set to the Neon connection string.
 2. Open the website → **Log in** → the **Admin dashboard** appears: users, phones, data source per station, alerts, job runs.
 3. To test a notification: in the app, add yourself a health condition (e.g. asthma) and lower your alert level to 51 (Me → Edit).
    At the next hourly run, if the forecast in the next 12 h reaches 51, the phone gets an alert (not between 10 pm and 7 am; max one per 12 h).

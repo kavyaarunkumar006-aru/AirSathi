@@ -5,12 +5,15 @@ Then open http://127.0.0.1:8000/docs to try every endpoint in the browser.
 """
 import datetime as dt
 import json
-import os
 import secrets
 from pathlib import Path
 from typing import List, Optional
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+import threading
+import time
+from collections import defaultdict, deque
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -23,9 +26,9 @@ from .messages import SOURCES, t
 from .stations import BY_ID, STATIONS, nearest
 
 app = FastAPI(title="AirSathi API", version="1.0",
-              description="Air quality forecasts (CSH-AQI) and personal health advice for 8 KSPCB stations in Karnataka.")
+              description="Air quality now and forecasts (latest station reading plus the CAMS model trend, or CAMS alone; "
+                          "the CSH-AQI model in Demo mode) and personal health advice for 8 KSPCB stations in Karnataka.")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
-ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()}
 WEB = Path(__file__).resolve().parents[2] / "web"
 SYMPTOMS = ["cough", "wheeze", "breathless", "headache", "eye_irritation", "sore_throat", "chest_tight", "tired"]
 
@@ -40,13 +43,43 @@ def _now():
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 
 
+# Attempt limits for log-in, sign-up and password reset. Kept in memory: enough for one server process (Render's
+# single instance); they reset when the server restarts. Each rule: (max attempts, window in seconds).
+LIMITS = {"login_ip": (30, 900), "login_email": (10, 900), "signup_ip": (5, 3600),
+          "forgot_ip": (10, 3600), "forgot_email": (3, 3600), "reset_ip": (20, 900)}
+_hits = defaultdict(deque)
+_hits_lock = threading.Lock()
+
+
+def client_ip(request: Optional[Request]):
+    if request is None:                                           # called directly (tests), not over HTTP
+        return "local"
+    fwd = request.headers.get("x-forwarded-for", "")            # Render puts the visitor's address first
+    return fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "?")
+
+
+def limit(rule, key):
+    n, window = LIMITS[rule]
+    now = time.monotonic()
+    with _hits_lock:
+        q = _hits[(rule, key)]
+        while q and now - q[0] > window:
+            q.popleft()
+        if len(q) >= n:
+            wait = int(window - (now - q[0])) // 60 + 1
+            raise HTTPException(429, f"Too many attempts. Try again in {wait} minutes.")
+        q.append(now)
+
+
 def current_user(authorization: Optional[str] = Header(None)):
-    uid = auth.read_token(authorization.split(" ", 1)[1]) if authorization and authorization.startswith("Bearer ") else None
+    uid, ver = auth.read_token(authorization.split(" ", 1)[1]) if authorization and authorization.startswith("Bearer ") else (None, None)
     if not uid:
         raise HTTPException(401, "Please log in again")
     u = db.one("SELECT * FROM users WHERE id = ?", (uid,))
     if not u:
         raise HTTPException(401, "Account not found")
+    if ver != (u.get("token_version") or 0):                     # password was reset after this token was made
+        raise HTTPException(401, "Please log in again")
     db.execute("INSERT INTO visits (user_id, day) VALUES (?, ?) ON CONFLICT (user_id, day) DO NOTHING",
                (uid, dt.date.today().isoformat()))
     return u
@@ -136,9 +169,9 @@ def advice(station: str, mode: str = "live", period: str = "spring", at: Optiona
         if not u:
             raise HTTPException(401, "Log in to use family members")
         m = _member(u, member_id)
-        age, conds = m["age"], json.loads(m["conditions"])
+        age, conds, chosen = m["age"], json.loads(m["conditions"]), m["alert_threshold"]
     else:
-        conds = [c for c in conditions.split(",") if c in adv.CONDITIONS]
+        conds, chosen = [c for c in conditions.split(",") if c in adv.CONDITIONS], None
     v = _view(station, mode, period, at)
     now_aqi = v["now"]["aqi"]
     soon = [f for f in v["forecast"] if f["h"] <= 12 and f["aqi"] is not None]
@@ -146,8 +179,8 @@ def advice(station: str, mode: str = "live", period: str = "spring", at: Optiona
     seed = int(dt.datetime.fromisoformat(v["now"]["ts"]).timestamp() // 3600) if v["now"]["ts"] else 0
     return {
         "station": v["station"], "now": v["now"],
-        "advice_now": adv.personal_advice(now_aqi, age, conds, lang, seed) if now_aqi is not None else None,
-        "advice_next12h": adv.personal_advice(worst["aqi"], age, conds, lang, seed) if worst else None,
+        "advice_now": adv.personal_advice(now_aqi, age, conds, lang, seed, chosen) if now_aqi is not None else None,
+        "advice_next12h": adv.personal_advice(worst["aqi"], age, conds, lang, seed, chosen) if worst else None,
         "worst_next12h": worst, "disclaimer": t("disclaimer", lang), "sources": SOURCES,
     }
 
@@ -217,27 +250,31 @@ class Login(BaseModel):
 
 
 @app.post("/api/auth/signup")
-def signup(b: SignUp):
+def signup(b: SignUp, request: Request = None):
+    limit("signup_ip", client_ip(request))
     email = b.email.strip().lower()
     if "@" not in email:
         raise HTTPException(400, "Enter a valid e-mail address")
     if db.one("SELECT id FROM users WHERE email = ?", (email,)):
         raise HTTPException(409, "An account with this e-mail already exists")
-    is_admin = 1 if email in ADMIN_EMAILS or not db.one("SELECT id FROM users LIMIT 1") else 0   # first account = admin
-    uid = db.execute("INSERT INTO users (email, name, pw_hash, is_admin, lang, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-                     (email, b.name.strip(), auth.hash_password(b.password), is_admin, b.lang, _now()))
+    # Nobody becomes admin by signing up (e-mail addresses are not verified). Grant it yourself: see make_admin.py
+    uid = db.execute("INSERT INTO users (email, name, pw_hash, is_admin, lang, created_at) VALUES (?, ?, ?, 0, ?, ?)",
+                     (email, b.name.strip(), auth.hash_password(b.password), b.lang, _now()))
     db.execute("INSERT INTO members (user_id, name, age, conditions, station, is_self, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)",
                (uid, b.name.strip(), b.age, json.dumps([c for c in b.conditions if c in adv.CONDITIONS]),
                 b.station if b.station in BY_ID else "silkboard", _now()))
-    return {"token": auth.make_token(uid)}
+    return {"token": auth.make_token(uid, 0)}
 
 
 @app.post("/api/auth/login")
-def login(b: Login):
-    u = db.one("SELECT * FROM users WHERE email = ?", (b.email.strip().lower(),))
+def login(b: Login, request: Request = None):
+    email = b.email.strip().lower()
+    limit("login_ip", client_ip(request))
+    limit("login_email", email)
+    u = db.one("SELECT * FROM users WHERE email = ?", (email,))
     if not u or not auth.check_password(b.password, u["pw_hash"]):
         raise HTTPException(401, "Wrong e-mail or password")
-    return {"token": auth.make_token(u["id"])}
+    return {"token": auth.make_token(u["id"], u.get("token_version") or 0)}
 
 
 class Forgot(BaseModel):
@@ -251,27 +288,44 @@ class Reset(BaseModel):
 
 
 @app.post("/api/auth/forgot")
-def forgot(b: Forgot):
-    """E-mails a 6-digit code (valid 30 minutes). Always answers the same, so nobody can test which e-mails exist."""
-    u = db.one("SELECT * FROM users WHERE email = ?", (b.email.strip().lower(),))
+def forgot(b: Forgot, request: Request = None):
+    """E-mails a 6-digit code (valid 30 minutes, 5 tries). Always answers the same, so nobody can test which e-mails exist."""
+    email = b.email.strip().lower()
+    limit("forgot_ip", client_ip(request))
+    limit("forgot_email", email)
+    u = db.one("SELECT * FROM users WHERE email = ?", (email,))
     if u:
         code = f"{secrets.randbelow(10**6):06d}"
         exp = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=30)).isoformat()
-        db.execute("UPDATE users SET reset_code = ?, reset_expires = ? WHERE id = ?", (auth.hash_password(code), exp, u["id"]))
+        db.execute("UPDATE users SET reset_code = ?, reset_expires = ?, reset_attempts = 0 WHERE id = ?",
+                   (auth.hash_password(code), exp, u["id"]))
         emailer.send(u["email"], "AirSathi password reset code",
                      f"Your AirSathi reset code is {code}. It is valid for 30 minutes. If you did not ask for it, ignore this e-mail.")
     return {"ok": True, "message": "If this e-mail has an account, a reset code has been sent."}
 
 
+RESET_TRIES = 5
+
+
 @app.post("/api/auth/reset")
-def reset(b: Reset):
+def reset(b: Reset, request: Request = None):
+    limit("reset_ip", client_ip(request))
     u = db.one("SELECT * FROM users WHERE email = ?", (b.email.strip().lower(),))
-    ok = (u and u["reset_code"] and u["reset_expires"] and dt.datetime.fromisoformat(u["reset_expires"]) > dt.datetime.now(dt.timezone.utc)
-          and auth.check_password(b.code.strip(), u["reset_code"]))
-    if not ok:
+    live = (u and u["reset_code"] and u["reset_expires"]
+            and dt.datetime.fromisoformat(u["reset_expires"]) > dt.datetime.now(dt.timezone.utc))
+    if not live:
         raise HTTPException(400, "The code is wrong or has expired")
-    db.execute("UPDATE users SET pw_hash = ?, reset_code = NULL, reset_expires = NULL WHERE id = ?", (auth.hash_password(b.password), u["id"]))
-    return {"token": auth.make_token(u["id"])}
+    if not auth.check_password(b.code.strip(), u["reset_code"]):
+        tries = (u.get("reset_attempts") or 0) + 1
+        if tries >= RESET_TRIES:                  # too many wrong codes: cancel this code completely
+            db.execute("UPDATE users SET reset_code = NULL, reset_expires = NULL, reset_attempts = 0 WHERE id = ?", (u["id"],))
+            raise HTTPException(400, "Too many wrong codes. Ask for a new code.")
+        db.execute("UPDATE users SET reset_attempts = ? WHERE id = ?", (tries, u["id"]))
+        raise HTTPException(400, "The code is wrong or has expired")
+    ver = (u.get("token_version") or 0) + 1       # ends every session made before the reset
+    db.execute("UPDATE users SET pw_hash = ?, reset_code = NULL, reset_expires = NULL, reset_attempts = 0, token_version = ? "
+               "WHERE id = ?", (auth.hash_password(b.password), ver, u["id"]))
+    return {"token": auth.make_token(u["id"], ver)}
 
 
 class MeUpdate(BaseModel):
@@ -358,7 +412,7 @@ class DiaryIn(BaseModel):
     member_id: int
     symptoms: List[str]
     note: Optional[str] = Field(None, max_length=300)
-    mode: str = "live"
+    mode: str = "live"          # accepted for older app versions but ignored: the diary always stores the LIVE AQI
     period: str = "spring"
     at: Optional[str] = None
 
@@ -367,7 +421,7 @@ class DiaryIn(BaseModel):
 def diary_add(b: DiaryIn, u=Depends(current_user)):
     m = _member(u, b.member_id)
     syms = [s for s in b.symptoms if s in SYMPTOMS]
-    v = _view(m["station"], b.mode, b.period, b.at)
+    v = _view(m["station"], "live", "spring", None)       # never save a demo (past) AQI against real symptoms
     did = db.execute("INSERT INTO diary (user_id, member_id, ts, symptoms, note, station, aqi) VALUES (?, ?, ?, ?, ?, ?, ?)",
                      (u["id"], m["id"], _now(), json.dumps(syms), b.note, m["station"], v["now"]["aqi"]))
     return {"id": did, "aqi": v["now"]["aqi"], "symptoms": syms}
@@ -411,6 +465,17 @@ class Device(BaseModel):
 def device_add(b: Device, u=Depends(current_user)):
     db.execute("DELETE FROM devices WHERE token = ?", (b.token,))
     db.execute("INSERT INTO devices (user_id, token, platform, created_at) VALUES (?, ?, ?, ?)", (u["id"], b.token, b.platform, _now()))
+    return {"ok": True}
+
+
+class DeviceOut(BaseModel):
+    token: str
+
+
+@app.delete("/api/devices")
+def device_remove(b: DeviceOut, u=Depends(current_user)):
+    """Stop alerts to this phone. The app calls this at log-out, before it forgets the login token."""
+    db.execute("DELETE FROM devices WHERE token = ? AND user_id = ?", (b.token, u["id"]))
     return {"ok": True}
 
 

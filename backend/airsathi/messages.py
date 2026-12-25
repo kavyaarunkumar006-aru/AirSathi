@@ -3,6 +3,11 @@
 English wording follows docs/health_advisory_reference.md exactly (CPCB [1], NCDC ASHA handbook [3], NCDC Health
 Adaptation Plan [4], WHO [5]). Kannada and Hindi are DRAFT translations: have a native speaker check them before release.
 Each entry: id -> {"src": "[n]", "en": ..., "kn": ..., "hi": ...}
+
+OPEN QUESTION FOR A HEALTH EXPERT (25 Dec 2026): at Poor, gen_poor and vul_poor follow the source and say "mask/cloth" and
+"masks/scarves", while tip_cloth says cloth is not effective "in poor to severe pollution". To avoid showing both on one card,
+tip_cloth now appears only from Very Poor (where the advice already says N95/N99; see TIPS_BY_LEVEL in advice.py).
+Ask a doctor or public-health expert whether Poor should also recommend N95/N99, and record the decision here.
 """
 
 M = {

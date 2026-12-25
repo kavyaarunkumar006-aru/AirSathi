@@ -120,7 +120,7 @@
       <p id="loginErr" class="muted" role="alert"></p>
     </form>
   </section>
-  <p class="muted"><span data-t="credits">Forecasts by the CSH-AQI model (CPCB AQI). Station data: KSPCB via OpenAQ (CC BY 4.0). Model data: CAMS via Open-Meteo.</span>
+  <p class="muted"><span data-t="credits">Live forecasts: the latest station reading plus the CAMS model trend, or CAMS alone when there is no recent reading. Demo mode replays the CSH-AQI model. Station data: KSPCB via OpenAQ (CC BY 4.0). Model data: CAMS via Open-Meteo.</span>
     <a href="/docs">API docs</a> · <button class="linkbtn" id="loginBtn" data-t="admin_login">Admin log-in</button></p>
 </footer>
 
@@ -139,7 +139,9 @@ const T = {
         error_network: "Could not reach the AirSathi server.", err_hint: "It may still be waking up. Wait a minute, then try again.", official: "Official guidance", tip: "Tip", demo: "DEMO",
         admin_login: "Admin log-in", log_out: "Log out", sign_in: "Log in",
         admin_note: "Only for the AirSathi admin. Family accounts are made in the Android app.",
-        credits: "Forecasts by the CSH-AQI model (CPCB AQI). Station data: KSPCB via OpenAQ (CC BY 4.0). Model data: CAMS via Open-Meteo.",
+        credits: "Live forecasts: the latest station reading plus the CAMS model trend, or CAMS alone when there is no recent reading. Demo mode replays the CSH-AQI model. Station data: KSPCB via OpenAQ (CC BY 4.0). Model data: CAMS via Open-Meteo.",
+        method_label: "Method", m_trend: "latest station reading + CAMS model trend", m_persist: "latest station reading (no model trend available)",
+        m_cams: "CAMS model estimate (no recent station reading)", m_csh: "CSH-AQI model (demo replay)",
         try_demo: "Show the demo instead" },
   kn: { tagline: "ಕರ್ನಾಟಕದ ವಾಯು ಗುಣಮಟ್ಟ", stations: "ನಿಲ್ದಾಣಗಳು", change_station: "ನಿಲ್ದಾಣ ಬದಲಿಸಿ", show_demo: "ಡೆಮೊ ತೋರಿಸಿ (ಹಿಂದಿನ ನಿಜವಾದ ಮುನ್ಸೂಚನೆಗಳು)",
         air_now: "ಈಗಿನ ವಾಯು ಗುಣಮಟ್ಟ", next_24h: "ಮುಂದಿನ 24 ಗಂಟೆಗಳು", what_to_do: "ಏನು ಮಾಡಬೇಕು", sources: "ಮೂಲಗಳು",
@@ -148,7 +150,9 @@ const T = {
         error_network: "AirSathi ಸರ್ವರ್ ತಲುಪಲಾಗಲಿಲ್ಲ.", err_hint: "ಸರ್ವರ್ ಇನ್ನೂ ಆರಂಭವಾಗುತ್ತಿರಬಹುದು. ಒಂದು ನಿಮಿಷ ಕಾದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", official: "ಅಧಿಕೃತ ಮಾರ್ಗದರ್ಶನ", tip: "ಸಲಹೆ", demo: "ಡೆಮೊ",
         admin_login: "ನಿರ್ವಾಹಕ ಲಾಗಿನ್", log_out: "ಲಾಗ್ ಔಟ್", sign_in: "ಲಾಗಿನ್",
         admin_note: "AirSathi ನಿರ್ವಾಹಕರಿಗೆ ಮಾತ್ರ. ಕುಟುಂಬದ ಖಾತೆಗಳನ್ನು Android ಆ್ಯಪ್‌ನಲ್ಲಿ ಮಾಡಲಾಗುತ್ತದೆ.",
-        credits: "CSH-AQI ಮಾದರಿಯ ಮುನ್ಸೂಚನೆಗಳು (CPCB AQI). ನಿಲ್ದಾಣ ಮಾಹಿತಿ: KSPCB, OpenAQ ಮೂಲಕ (CC BY 4.0). ಮಾದರಿ ಮಾಹಿತಿ: CAMS, Open-Meteo ಮೂಲಕ.",
+        credits: "ಲೈವ್ ಮುನ್ಸೂಚನೆಗಳು: ನಿಲ್ದಾಣದ ಇತ್ತೀಚಿನ ಓದುವಿಕೆ ಮತ್ತು CAMS ಮಾದರಿಯ ಪ್ರವೃತ್ತಿ, ಅಥವಾ ಇತ್ತೀಚಿನ ಓದುವಿಕೆ ಇಲ್ಲದಿದ್ದಾಗ CAMS ಮಾತ್ರ. ಡೆಮೊ CSH-AQI ಮಾದರಿಯನ್ನು ಮರುಪ್ರದರ್ಶಿಸುತ್ತದೆ. ನಿಲ್ದಾಣ ಮಾಹಿತಿ: KSPCB, OpenAQ ಮೂಲಕ (CC BY 4.0). ಮಾದರಿ ಮಾಹಿತಿ: CAMS, Open-Meteo ಮೂಲಕ.",
+        method_label: "ವಿಧಾನ", m_trend: "ನಿಲ್ದಾಣದ ಇತ್ತೀಚಿನ ಓದುವಿಕೆ + CAMS ಮಾದರಿಯ ಪ್ರವೃತ್ತಿ", m_persist: "ನಿಲ್ದಾಣದ ಇತ್ತೀಚಿನ ಓದುವಿಕೆ (ಮಾದರಿ ಪ್ರವೃತ್ತಿ ಲಭ್ಯವಿಲ್ಲ)",
+        m_cams: "CAMS ಮಾದರಿಯ ಅಂದಾಜು (ಇತ್ತೀಚಿನ ನಿಲ್ದಾಣ ಓದುವಿಕೆ ಇಲ್ಲ)", m_csh: "CSH-AQI ಮಾದರಿ (ಡೆಮೊ)",
         try_demo: "ಬದಲಿಗೆ ಡೆಮೊ ತೋರಿಸಿ" },
   hi: { tagline: "कर्नाटक की वायु गुणवत्ता", stations: "स्टेशन", change_station: "स्टेशन बदलें", show_demo: "डेमो दिखाएँ (पुराने असली पूर्वानुमान)",
         air_now: "अभी की वायु गुणवत्ता", next_24h: "अगले 24 घंटे", what_to_do: "क्या करें", sources: "स्रोत",
@@ -157,7 +161,9 @@ const T = {
         error_network: "AirSathi सर्वर तक नहीं पहुँच सके।", err_hint: "सर्वर शायद अभी शुरू हो रहा है। एक मिनट रुककर फिर से कोशिश करें।", official: "आधिकारिक मार्गदर्शन", tip: "सुझाव", demo: "डेमो",
         admin_login: "एडमिन लॉग-इन", log_out: "लॉग आउट", sign_in: "लॉग इन",
         admin_note: "केवल AirSathi एडमिन के लिए। परिवार के खाते Android ऐप में बनते हैं।",
-        credits: "CSH-AQI मॉडल के पूर्वानुमान (CPCB AQI)। स्टेशन डेटा: KSPCB, OpenAQ के माध्यम से (CC BY 4.0)। मॉडल डेटा: CAMS, Open-Meteo के माध्यम से।",
+        credits: "लाइव पूर्वानुमान: स्टेशन की नवीनतम रीडिंग और CAMS मॉडल का रुझान, या हाल की रीडिंग न होने पर केवल CAMS। डेमो CSH-AQI मॉडल को दोबारा दिखाता है। स्टेशन डेटा: KSPCB, OpenAQ के माध्यम से (CC BY 4.0)। मॉडल डेटा: CAMS, Open-Meteo के माध्यम से।",
+        method_label: "तरीका", m_trend: "स्टेशन की नवीनतम रीडिंग + CAMS मॉडल का रुझान", m_persist: "स्टेशन की नवीनतम रीडिंग (मॉडल रुझान उपलब्ध नहीं)",
+        m_cams: "CAMS मॉडल का अनुमान (हाल की स्टेशन रीडिंग नहीं)", m_csh: "CSH-AQI मॉडल (डेमो)",
         try_demo: "इसके बजाय डेमो दिखाएँ" },
 };
 const LOCALE = { en: "en-IN", kn: "kn-IN", hi: "hi-IN" };
@@ -253,7 +259,14 @@ function renderDetail(d) {
     <h3 style="margin-top:22px">${esc(tr("next_24h"))}</h3>
     <div class="fc">${(d.forecast || []).map((f) => `<div style="border-top-color:${f.category?.color || "#9e9e9e"}">
       <span class="when">${esc(hourLabel(f.target, n.ts))}</span><br><span class="v">${f.aqi}</span><br>
-      <span>${esc(f.category?.name || "")}</span><br><span class="muted">${esc(tr("likely", f.lo, f.hi))}</span></div>`).join("")}</div>`;
+      <span>${esc(f.category?.name || "")}</span><br><span class="muted">${esc(tr("likely", f.lo, f.hi))}</span></div>`).join("")}</div>
+    ${methodLine(d.forecast)}`;
+}
+
+const METHOD = { "station+cams_trend": "m_trend", "persistence": "m_persist", "cams": "m_cams", "CSH-AQI": "m_csh" };
+function methodLine(fc) {
+  const keys = [...new Set((fc || []).map((f) => METHOD[f.method]).filter(Boolean))];
+  return keys.length ? `<p class="muted" style="margin:10px 0 0">${esc(tr("method_label"))}: ${keys.map((k) => esc(tr(k))).join("; ")}</p>` : "";
 }
 
 function renderAdvice(a) {

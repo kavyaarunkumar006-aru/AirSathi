@@ -39,6 +39,31 @@ def _band(v):
     return "low" if v < 60 else ("mid" if v < 100 else "high")
 
 
+def lead_range(lead, aqi0):
+    """Likely-range offsets (lo, hi) for a forecast made `lead` hours after the reading it starts from.
+    Uses the measured range of the smallest stored horizon >= lead; beyond the longest stored horizon (24 h)
+    the 24 h range is widened in proportion (an approximation, labelled as such in the README)."""
+    keys = sorted(int(k) for k in RANGES)
+    if not keys:
+        return -0.25 * aqi0 * max(1, lead / 24), 0.25 * aqi0 * max(1, lead / 24)
+    k = next((k for k in keys if k >= lead), keys[-1])
+    lo_e, hi_e, _ = RANGES[str(k)].get(_band(aqi0), [-0.25 * aqi0, 0.25 * aqi0, 0])
+    scale = max(1.0, lead / k)
+    return lo_e * scale, hi_e * scale
+
+
+def upcoming(forecasts, now, max_h=12):
+    """Forecast rows whose target hour is still ahead of `now` (IST, naive) and at most max_h hours away."""
+    out = []
+    for f in forecasts:
+        if f["aqi"] is None:
+            continue
+        lead = (dt.datetime.fromisoformat(f["target"]) - now).total_seconds() / 3600
+        if 0 < lead <= max_h:
+            out.append(f)
+    return out
+
+
 def _series(hourly_map, start, end):
     """Continuous hourly list from start to end (inclusive); missing hours are empty dicts."""
     out, t = [], start
@@ -96,12 +121,16 @@ def process_station(st, now):
         t0, aqi0, dom = newest
         label = TIER_LABELS[tier] if tier == "live" else f"{TIER_LABELS['recent']}, {round(age_h)} h ago"
         base_cams = cams_aqi.get(t0)
+        # Forecasts always start from the PRESENT hour, never from the (possibly hours-old) reading:
+        # target = hour_now + h, value = last reading + CAMS change from the reading's hour to the target,
+        # and the likely range is taken for the full lead time (reading age + h), so it widens as the reading ages.
+        age = max(0, round((hour_now - t0).total_seconds() / 3600))
         fc = []
         for h in HORIZONS:
-            target = t0 + dt.timedelta(hours=h)
+            target = hour_now + dt.timedelta(hours=h)
             trend = (cams_aqi.get(target) - base_cams) if (base_cams is not None and cams_aqi.get(target) is not None) else 0
             v = max(0, min(500, aqi0 + trend))
-            lo_e, hi_e, _ = RANGES.get(str(h), {}).get(_band(aqi0), [-0.25 * aqi0, 0.25 * aqi0, 0])
+            lo_e, hi_e = lead_range(age + h, aqi0)
             fc.append((h, t0, target, round(v), max(0, round(v + lo_e)), min(500, round(v + hi_e)),
                        "station+cams_trend" if base_cams is not None else "persistence"))
     elif cams_aqi.get(hour_now) is not None:
@@ -145,7 +174,7 @@ def send_alerts(now):
             continue
         groups = adv.groups_for(m["age"], json.loads(m["conditions"] or "[]"))
         thr = adv.alert_threshold(groups, m["alert_threshold"])
-        fc = [f for f in db.query("SELECT * FROM forecasts WHERE station = ? AND horizon <= 12", (m["station"],)) if f["aqi"] is not None]
+        fc = upcoming(db.query("SELECT * FROM forecasts WHERE station = ?", (m["station"],)), now)   # never a past hour
         if not fc:
             continue
         worst = max(fc, key=lambda f: f["aqi"])
@@ -156,7 +185,8 @@ def send_alerts(now):
         st_now = db.one("SELECT * FROM station_now WHERE station = ?", (m["station"],))
         est = st_now and st_now["tier"] == "estimate"
         cat = category(worst["aqi"])
-        a = adv.personal_advice(worst["aqi"], m["age"], json.loads(m["conditions"] or "[]"), m["lang"] or "en")
+        a = adv.personal_advice(worst["aqi"], m["age"], json.loads(m["conditions"] or "[]"), m["lang"] or "en",
+                                chosen=m["alert_threshold"])
         when = dt.datetime.fromisoformat(worst["target"]).strftime("%I %p").lstrip("0").lower()
         name = next(s["name"] for s in STATIONS if s["id"] == m["station"])
         title = f"{'Estimated ' if est else ''}{cat['name']} air (AQI {worst['aqi']}) at {name}"

@@ -45,7 +45,7 @@ check(advice.personal_advice(80, lang="hi")["headline"]["text"].startswith("рд╕р
 print("Auth")
 h = auth.hash_password("secret123")
 check(auth.check_password("secret123", h) and not auth.check_password("wrong", h), "password hash")
-check(auth.read_token(auth.make_token(7)) == 7 and auth.read_token("bad") is None, "JWT token")
+check(auth.read_token(auth.make_token(7)) == (7, 0) and auth.read_token("bad") == (None, None), "JWT token")
 
 print("Demo mode")
 v = views.demo_station("silkboard", "spring")

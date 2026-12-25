@@ -17,7 +17,8 @@
 | `data/demo.json.gz` | Demo mode: the research project's real out-of-sample CSH-AQI forecasts (built by `job/make_demo_pack.py`) |
 | `data/ranges_persistence.json` | 80 % likely ranges for live forecasts, from the research data |
 | `data/calibration.json` | CAMS correction per station (created by `job/calibrate_cams.py`; until then CAMS is used uncorrected) |
-| `tests/` | `python -m tests.test_logic` and `python -m tests.test_routes`: 51 checks, no internet needed |
+| `tests/` | `python -m tests.test_logic`, `python -m tests.test_routes` and `python -m tests.test_audit_fixes`: 85 checks, no internet needed |
+| `airsathi/make_admin.py` | Give an existing account admin rights (nobody becomes admin by signing up) |
 
 Environment variables: `DATABASE_URL`, `JWT_SECRET`, `ADMIN_EMAILS`, `OPENAQ_API_KEY`, `FCM_SERVICE_ACCOUNT`, `SMTP_HOST`, `SMTP_PORT`,
 `SMTP_USER`, `SMTP_PASSWORD`. None are needed to run the tests or Demo mode on your laptop.

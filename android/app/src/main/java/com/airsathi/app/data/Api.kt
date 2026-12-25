@@ -6,6 +6,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.HTTP
 import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -56,6 +57,8 @@ interface Api {
     @GET("api/diary") suspend fun diary(@Header("Authorization") auth: String, @Query("member_id") memberId: Int?): DiaryResp
 
     @POST("api/devices") suspend fun addDevice(@Header("Authorization") auth: String, @Body b: DeviceBody): OkResp
+    @HTTP(method = "DELETE", path = "api/devices", hasBody = true)
+    suspend fun removeDevice(@Header("Authorization") auth: String, @Body b: DeviceBody): OkResp
     @GET("api/badges") suspend fun badges(@Header("Authorization") auth: String): Badges
 
     companion object {

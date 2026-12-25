@@ -119,9 +119,17 @@
     <string name="streak">%1$d ದಿನಗಳ ಸರಣಿ</string>
     <string name="data_status">ಡೇಟಾ ಸ್ಥಿತಿ</string>
     <string name="about">AirSathi ಬಗ್ಗೆ</string>
-    <string name="about_body">AirSathi ಕರ್ನಾಟಕದ 8 KSPCB ನಿಲ್ದಾಣಗಳಿಗೆ CSH-AQI ಮಾದರಿಯಿಂದ ಭಾರತದ ಅಧಿಕೃತ CPCB ವಾಯು ಗುಣಮಟ್ಟ ಸೂಚ್ಯಂಕವನ್ನು ಮುನ್ಸೂಚಿಸುತ್ತದೆ ಮತ್ತು CPCB, MoHFW (NCDC) ಹಾಗೂ WHO ಸಲಹೆಗಳನ್ನು ನೀಡುತ್ತದೆ. ನಿಲ್ದಾಣ ಮಾಹಿತಿ: OpenAQ ಮೂಲಕ KSPCB (CC BY 4.0). ಮಾದರಿ ಮಾಹಿತಿ: Open-Meteo ಮೂಲಕ CAMS. ವಿದ್ಯಾರ್ಥಿ ಪ್ರಮುಖ ಯೋಜನೆ.</string>
+    <string name="about_body">AirSathi ಕರ್ನಾಟಕದ 8 KSPCB ನಿಲ್ದಾಣಗಳಿಗೆ ಭಾರತದ ಅಧಿಕೃತ CPCB ವಾಯು ಗುಣಮಟ್ಟ ಸೂಚ್ಯಂಕವನ್ನು ತೋರಿಸುತ್ತದೆ ಮತ್ತು CPCB, MoHFW (NCDC) ಹಾಗೂ WHO ಸಲಹೆಗಳನ್ನು ನೀಡುತ್ತದೆ. ಲೈವ್ ಮುನ್ಸೂಚನೆಗಳು: ನಿಲ್ದಾಣದ ಇತ್ತೀಚಿನ ಓದುವಿಕೆ ಮತ್ತು CAMS ಮಾದರಿಯ ಪ್ರವೃತ್ತಿ, ಅಥವಾ ಇತ್ತೀಚಿನ ಓದುವಿಕೆ ಇಲ್ಲದಿದ್ದಾಗ CAMS ಮಾತ್ರ. ಡೆಮೊ CSH-AQI ಮಾದರಿಯನ್ನು ಮರುಪ್ರದರ್ಶಿಸುತ್ತದೆ. ನಿಲ್ದಾಣ ಮಾಹಿತಿ: OpenAQ ಮೂಲಕ KSPCB (CC BY 4.0). ಮಾದರಿ ಮಾಹಿತಿ: Open-Meteo ಮೂಲಕ CAMS. ವಿದ್ಯಾರ್ಥಿ ಪ್ರಮುಖ ಯೋಜನೆ.</string>
     <string name="privacy">ಗೌಪ್ಯತೆ</string>
     <string name="privacy_body">ನಿಮ್ಮ ಇಮೇಲ್, ಕುಟುಂಬ ಪ್ರೊಫೈಲ್‌ಗಳು ಮತ್ತು ದಿನಚರಿಯನ್ನು ಸಲಹೆ ಮತ್ತು ಎಚ್ಚರಿಕೆ ನೀಡಲು ಮಾತ್ರ ಉಳಿಸಲಾಗುತ್ತದೆ. ಅವುಗಳನ್ನು ಎಂದಿಗೂ ಮಾರಾಟ ಅಥವಾ ಹಂಚಿಕೆ ಮಾಡುವುದಿಲ್ಲ. ನೀವು ಯಾವಾಗ ಬೇಕಾದರೂ ಎಲ್ಲವನ್ನೂ ಅಳಿಸಬಹುದು (ನಾನು → ನನ್ನ ಖಾತೆ ಅಳಿಸಿ).</string>
     <string name="guest">ಅತಿಥಿ</string>
     <string name="notif_channel">ವಾಯು ಗುಣಮಟ್ಟ ಎಚ್ಚರಿಕೆಗಳು</string>
+    <string name="dev_tools">ಡೆವಲಪರ್ ಆಯ್ಕೆಗಳು (ಪರೀಕ್ಷೆ ಮತ್ತು ಪ್ರಸ್ತುತಿಗಾಗಿ)</string>
+    <string name="dev_tools_on">ಡೆವಲಪರ್ ಆಯ್ಕೆಗಳು ಆನ್ ಆಗಿವೆ. ಡೆಮೊ ಮೋಡ್ ಮತ್ತು ಸರ್ವರ್ ವಿಳಾಸ ಈಗ ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿವೆ.</string>
+    <string name="dev_tools_off">ಡೆವಲಪರ್ ಆಯ್ಕೆಗಳು ಆಫ್ ಆಗಿವೆ. AirSathi ಲೈವ್ ಮಾಹಿತಿಯನ್ನು ತೋರಿಸುತ್ತದೆ.</string>
+    <string name="app_version">ಆವೃತ್ತಿ %1$s</string>
+    <string name="account_deleted">ನಿಮ್ಮ ಖಾತೆ ಮತ್ತು ಅದರ ಎಲ್ಲಾ ಮಾಹಿತಿಯನ್ನು ಅಳಿಸಲಾಗಿದೆ.</string>
+    <string name="delete_failed">ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಅಳಿಸಲಾಗಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="member_remove_failed">ಕುಟುಂಬ ಸದಸ್ಯರನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="diary_failed">ಉಳಿಸಲಾಗಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
 </resources>

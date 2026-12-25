@@ -119,9 +119,17 @@
     <string name="streak">%1$d दिन की लगातार जाँच</string>
     <string name="data_status">डेटा स्थिति</string>
     <string name="about">AirSathi के बारे में</string>
-    <string name="about_body">AirSathi कर्नाटक के 8 KSPCB स्टेशनों के लिए CSH-AQI मॉडल से भारत के आधिकारिक CPCB वायु गुणवत्ता सूचकांक का पूर्वानुमान देता है और CPCB, MoHFW (NCDC) तथा WHO की सलाह देता है। स्टेशन डेटा: OpenAQ के माध्यम से KSPCB (CC BY 4.0)। मॉडल डेटा: Open-Meteo के माध्यम से CAMS। छात्र मुख्य परियोजना।</string>
+    <string name="about_body">AirSathi कर्नाटक के 8 KSPCB स्टेशनों के लिए भारत का आधिकारिक CPCB वायु गुणवत्ता सूचकांक दिखाता है और CPCB, MoHFW (NCDC) तथा WHO की सलाह देता है। लाइव पूर्वानुमान: स्टेशन की नवीनतम रीडिंग और CAMS मॉडल का रुझान, या हाल की रीडिंग न होने पर केवल CAMS। डेमो CSH-AQI मॉडल को दोबारा दिखाता है। स्टेशन डेटा: OpenAQ के माध्यम से KSPCB (CC BY 4.0)। मॉडल डेटा: Open-Meteo के माध्यम से CAMS। छात्र मुख्य परियोजना।</string>
     <string name="privacy">गोपनीयता</string>
     <string name="privacy_body">आपका ईमेल, परिवार प्रोफ़ाइल और डायरी केवल सलाह और चेतावनी देने के लिए सहेजे जाते हैं। इन्हें कभी बेचा या साझा नहीं किया जाता। आप कभी भी सब कुछ मिटा सकते हैं (मैं → मेरा खाता मिटाएं)।</string>
     <string name="guest">अतिथि</string>
     <string name="notif_channel">वायु गुणवत्ता चेतावनियाँ</string>
+    <string name="dev_tools">डेवलपर विकल्प (परीक्षण और प्रस्तुति के लिए)</string>
+    <string name="dev_tools_on">डेवलपर विकल्प चालू हैं। डेमो मोड और सर्वर पता अब सेटिंग्स में हैं।</string>
+    <string name="dev_tools_off">डेवलपर विकल्प बंद हैं। AirSathi लाइव डेटा दिखाता है।</string>
+    <string name="app_version">संस्करण %1$s</string>
+    <string name="account_deleted">आपका खाता और उसका सारा डेटा मिटा दिया गया।</string>
+    <string name="delete_failed">आपका खाता नहीं मिटाया गया। कनेक्शन जांचें और फिर से कोशिश करें।</string>
+    <string name="member_remove_failed">परिवार के सदस्य को नहीं हटाया गया। कनेक्शन जांचें और फिर से कोशिश करें।</string>
+    <string name="diary_failed">सहेजा नहीं गया। कनेक्शन जांचें और फिर से कोशिश करें।</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.airsathi.app.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -38,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.airsathi.app.BuildConfig
 import com.airsathi.app.R
 import com.airsathi.app.ui.MainViewModel
 import com.airsathi.app.ui.UiState
@@ -50,6 +52,7 @@ import com.airsathi.app.ui.components.niceDate
 fun MeScreen(vm: MainViewModel, st: UiState, openLogin: () -> Unit, openMember: (Int) -> Unit) {
     var confirmDelete by remember { mutableStateOf(false) }
     var server by remember(st.settings.server) { mutableStateOf(st.settings.server) }
+    var versionTaps by remember { mutableStateOf(0) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         // account + family
         SectionCard(st.me?.name ?: stringResource(R.string.guest)) {
@@ -101,8 +104,11 @@ fun MeScreen(vm: MainViewModel, st: UiState, openLogin: () -> Unit, openMember: 
             }
             SettingSwitch(stringResource(R.string.elder_mode), st.settings.elder) { vm.setElder(it) }
             SettingSwitch(stringResource(R.string.dark_theme), st.settings.dark) { vm.setDark(it) }
-            SettingSwitch(stringResource(R.string.demo_mode), st.settings.demo) { vm.setDemo(it) }
-            if (st.settings.demo) {
+            if (st.settings.devTools) {
+                SettingSwitch(stringResource(R.string.dev_tools), true) { if (!it) vm.setDevTools(false) }
+                SettingSwitch(stringResource(R.string.demo_mode), st.settings.demo) { vm.setDemo(it) }
+            }
+            if (st.settings.devTools && st.settings.demo) {
                 Text(stringResource(R.string.demo_period), style = MaterialTheme.typography.titleMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     st.periods.forEach { p ->
@@ -117,10 +123,12 @@ fun MeScreen(vm: MainViewModel, st: UiState, openLogin: () -> Unit, openMember: 
                 }
                 TextButton(onClick = { vm.resetDemo() }) { Text(stringResource(R.string.demo_reset)) }
             }
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(server, { server = it }, label = { Text(stringResource(R.string.server)) }, singleLine = true,
-                modifier = Modifier.fillMaxWidth())
-            if (server != st.settings.server) Button(onClick = { vm.setServer(server) }) { Text(stringResource(R.string.save)) }
+            if (st.settings.devTools) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(server, { server = it }, label = { Text(stringResource(R.string.server)) }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth())
+                if (server != st.settings.server) Button(onClick = { vm.setServer(server) }) { Text(stringResource(R.string.save)) }
+            }
         }
         // data status
         st.status?.stations?.let { list ->
@@ -128,7 +136,15 @@ fun MeScreen(vm: MainViewModel, st: UiState, openLogin: () -> Unit, openMember: 
                 list.forEach { s -> Text("${s.name}: ${s.label}${s.ts?.let { " (${niceDate(it)})" } ?: ""}", style = MaterialTheme.typography.bodySmall) }
             }
         }
-        SectionCard(stringResource(R.string.about)) { Text(stringResource(R.string.about_body), style = MaterialTheme.typography.bodyMedium) }
+        SectionCard(stringResource(R.string.about)) {
+            Text(stringResource(R.string.about_body), style = MaterialTheme.typography.bodyMedium)
+            // Tap the version 7 times to turn on developer options (demo mode for presentations, server address)
+            Text(stringResource(R.string.app_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 8.dp).clickable {
+                    versionTaps += 1
+                    if (versionTaps >= 7 && !st.settings.devTools) { versionTaps = 0; vm.setDevTools(true) }
+                })
+        }
         SectionCard(stringResource(R.string.privacy)) { Text(stringResource(R.string.privacy_body), style = MaterialTheme.typography.bodyMedium) }
         if (st.loggedIn) {
             SectionCard {

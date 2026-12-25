@@ -5,6 +5,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.airsathi.app.R
 import com.airsathi.app.data.AdviceResp
 import com.airsathi.app.data.Api
 import com.airsathi.app.data.Badges
@@ -81,7 +82,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             api = Api.create(loaded.server)
             _state.update { it.copy(settings = loaded, ready = true) }
             if (loaded.onboarded) refreshAll()
-            else runCatching { api.stations("demo", loaded.demoPeriod, null) }.onSuccess { l -> _state.update { it.copy(stations = l) } }
+            else runCatching { api.stations(if (loaded.demo) "demo" else "live", loaded.demoPeriod, null) }
+                .onSuccess { l -> _state.update { it.copy(stations = l) } }
         }
     }
 
@@ -182,7 +184,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun setElder(v: Boolean) = updateSettings({ it.copy(elder = v) }, reload = false)
     fun setDark(v: Boolean) = updateSettings({ it.copy(dark = v) }, reload = false)
-    fun setDemo(v: Boolean) = updateSettings({ it.copy(demo = v, demoAt = null) })
+    fun setDemo(v: Boolean) = updateSettings({ it.copy(demo = v && it.devTools, demoAt = null) })
+    /** Developer options: demo mode and the server address. Turning them off returns to live data and the default server. */
+    fun setDevTools(v: Boolean) {
+        if (!v) api = Api.create(com.airsathi.app.BuildConfig.DEFAULT_SERVER)
+        updateSettings({ it.copy(devTools = v, demo = if (v) it.demo else false, demoAt = null,
+                                 server = if (v) it.server else com.airsathi.app.BuildConfig.DEFAULT_SERVER) })
+        _state.update { it.copy(toast = ctx.getString(if (v) R.string.dev_tools_on else R.string.dev_tools_off)) }
+    }
     fun setDemoPeriod(p: String) = updateSettings({ it.copy(demoPeriod = p, demoAt = null) })
     fun setStation(id: String) {
         val m = _state.value.member
@@ -233,14 +242,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         runCatching { api.reset(ResetBody(email, code, pw)) }.onSuccess { afterLogin(it.token); done(null) }.onFailure { done(msg(it)) }
     }
 
+    /** Log out. First stop family alerts to this phone (server + Firebase), then forget the login token.
+     *  silent = the server already refused the token (401), so there is nothing to tell the server. */
     fun logout(silent: Boolean = false) {
+        val oldAuth = if (silent) null else auth        // captured before the token is forgotten
         _state.update { it.copy(me = null, diary = null, badges = null) }
-        updateSettings({ it.copy(token = null, memberId = null) }, reload = !silent)
+        updateSettings({ it.copy(token = null, memberId = null) }, reload = !silent)   // logged out at once, as before
+        viewModelScope.launch {
+            if (oldAuth != null) Prefs.pushToken(ctx)?.let { t -> runCatching { api.removeDevice(oldAuth, DeviceBody(t)) } }
+            if (FirebaseApp.getApps(ctx).isNotEmpty()) {
+                // a new token is made at the next log-in; the old one stops working even if the server call above failed
+                try { FirebaseMessaging.getInstance().deleteToken() } catch (e: Exception) { /* push not available */ }
+            }
+        }
     }
 
+    /** Only log out after the server has confirmed the deletion; otherwise say clearly that nothing was deleted. */
     fun deleteAccount() = viewModelScope.launch {
-        auth?.let { runCatching { api.deleteMe(it) } }
-        logout()
+        val a = auth
+        if (a == null) {
+            logout()
+            return@launch
+        }
+        runCatching { api.deleteMe(a) }
+            .onSuccess { logout(); _state.update { it.copy(toast = ctx.getString(R.string.account_deleted)) } }
+            .onFailure { _state.update { it.copy(toast = ctx.getString(R.string.delete_failed)) } }
     }
 
     // ---------------- family ----------------
@@ -252,7 +278,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun deleteMember(id: Int) = viewModelScope.launch {
         val a = auth ?: return@launch
-        runCatching { api.deleteMember(a, id) }.onSuccess { refreshAll() }
+        runCatching { api.deleteMember(a, id) }
+            .onSuccess { refreshAll() }
+            .onFailure { _state.update { it.copy(toast = ctx.getString(R.string.member_remove_failed)) } }
     }
 
     // ---------------- diary ----------------
@@ -265,6 +293,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 runCatching { api.diary(a, m.id) }.onSuccess { d -> _state.update { it.copy(diary = d) } }
                 runCatching { api.badges(a) }.onSuccess { b -> _state.update { it.copy(badges = b) } }
             }
+            // not saved: keep the ticked symptoms on screen (done() is not called) and say so
+            .onFailure { _state.update { it.copy(toast = ctx.getString(R.string.diary_failed)) } }
     }
 
     // ---------------- push notifications ----------------

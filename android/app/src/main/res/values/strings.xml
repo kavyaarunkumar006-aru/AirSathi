@@ -132,9 +132,17 @@
     <string name="streak">%1$d-day streak</string>
     <string name="data_status">Data status</string>
     <string name="about">About AirSathi</string>
-    <string name="about_body">AirSathi forecasts India\'s official CPCB Air Quality Index for 8 KSPCB stations in Karnataka with the CSH-AQI model, and turns it into advice from CPCB, MoHFW (NCDC) and WHO. Station data: KSPCB via OpenAQ (CC BY 4.0). Model data: CAMS via Open-Meteo. Student major project.</string>
+    <string name="about_body">AirSathi shows India\'s official CPCB Air Quality Index for 8 KSPCB stations in Karnataka and turns it into advice from CPCB, MoHFW (NCDC) and WHO. Live forecasts: the latest station reading plus the CAMS model trend, or CAMS alone when there is no recent reading. Demo mode replays the CSH-AQI model. Station data: KSPCB via OpenAQ (CC BY 4.0). Model data: CAMS via Open-Meteo. Student major project.</string>
     <string name="privacy">Privacy</string>
     <string name="privacy_body">Your e-mail, family profiles and diary are stored only to give you advice and alerts. They are never sold or shared. You can delete everything at any time (Me → Delete my account).</string>
     <string name="guest">Guest</string>
     <string name="notif_channel">Air quality alerts</string>
+    <string name="dev_tools">Developer options (for testing and presentations)</string>
+    <string name="dev_tools_on">Developer options are on. Demo mode and the server address are now in Settings.</string>
+    <string name="dev_tools_off">Developer options are off. AirSathi shows live data.</string>
+    <string name="app_version">Version %1$s</string>
+    <string name="account_deleted">Your account and all its data were deleted.</string>
+    <string name="delete_failed">Your account was not deleted. Check your connection and try again.</string>
+    <string name="member_remove_failed">The family member was not removed. Check your connection and try again.</string>
+    <string name="diary_failed">Not saved. Check your connection and try again.</string>
 </resources>
